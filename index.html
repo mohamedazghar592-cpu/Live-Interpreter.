@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <title>Ear-Coach Live</title>
+  <style>
+    :root { --bg:#090d16; --card:#121927; --border:#1e293b; --primary:#3b82f6; --accent:#10b981; --danger:#ef4444; --warn:#f59e0b; --text:#f8fafc; --muted:#94a3b8; }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+    html,body{width:100%;max-width:100vw;overflow-x:hidden;background:var(--bg);color:var(--text);min-height:100dvh}
+    body{display:flex;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 10px max(16px,env(safe-area-inset-bottom))}
+    .app{width:100%;max-width:440px;min-width:0;display:flex;flex-direction:column;gap:10px}
+    .header,.card,.hub{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;width:100%;min-width:0}
+    .header{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .brand{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
+    .badge{font-size:10px;padding:3px 7px;border-radius:999px;background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
+    .btn-sm{background:#1e293b;color:var(--text);border:1px solid #334155;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer}
+    .warn{display:none;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:#fcd34d;border-radius:12px;padding:10px;font-size:12px;line-height:1.4}
+    .warn.show{display:block}
+    .drawer{display:none;flex-direction:column;gap:8px}.drawer.open{display:flex}
+    .drawer input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:#090d16;color:var(--text);font-size:13px}
+    .btn-primary{width:100%;background:var(--primary);color:#fff;border:none;padding:10px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer}
+    .mode-row,.lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .mode-row{margin-bottom:8px}
+    .mode-btn{padding:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer}
+    .mode-btn.active{background:rgba(59,130,246,.22);color:#93c5fd;border-color:var(--primary)}
+    label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+    select{width:100%;background:#090d16;color:var(--text);border:1px solid var(--border);padding:8px;border-radius:8px;font-size:13px}
+    .hub{background:radial-gradient(circle at center,#162238 0%,#0d1320 100%);border-radius:22px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+    .pulse{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid var(--primary);background:rgba(59,130,246,.15)}
+    .pulse.on{border-color:var(--accent);background:rgba(16,185,129,.22);animation:pulse 1.5s infinite}
+    @keyframes pulse{0%{transform:scale(.97)}50%{transform:scale(1.04)}100%{transform:scale(.97)}}
+    .status{font-size:12px;color:var(--muted);min-height:16px;word-break:break-word}
+    .err{font-size:11px;color:#fca5a5;min-height:14px;word-break:break-word}
+    .main-btn{width:100%;padding:12px;border-radius:14px;border:none;font-weight:700;font-size:14px;cursor:pointer;background:var(--accent);color:#042f2e}
+    .main-btn.on{background:var(--danger);color:#fff}
+    .msg{background:#090d16;border-radius:12px;padding:10px;border-left:3px solid var(--primary);margin-bottom:8px;word-break:break-word}
+    .msg.coach{border-left-color:var(--accent);margin-bottom:10px}
+    .reply{margin-top:6px;padding:8px;border-radius:8px;background:rgba(16,185,129,.14);color:#6ee7b7;font-size:13px;font-weight:600;display:none}
+    .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+    .chip{background:#1e293b;color:#cbd5e1;border:1px solid #334155;padding:8px 4px;border-radius:10px;font-size:11px;font-weight:600;cursor:pointer;text-align:center}
+    .history{max-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:12px}
+    .h-item{background:#090d16;border:1px solid var(--border);border-radius:10px;padding:8px;color:#cbd5e1}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand"><span>Ear-Coach</span><span class="badge" id="langBadge">AUTO</span></div>
+      <button class="btn-sm" onclick="toggleDrawer()">API Key</button>
+    </div>
+
+    <div class="warn" id="envWarn">
+      Local file/viewer detect hua hai. Live mic ke liye ise <b>Vercel / HTTPS</b> link par Chrome se open karein.
+    </div>
+
+    <div class="card drawer" id="drawer">
+      <input type="password" id="apiKey" placeholder="Gemini API Key (AIzaSy...)" />
+      <input type="text" id="userCtx" placeholder="Context (e.g., Main Mumbai se hoon)" />
+      <button class="btn-primary" onclick="saveConfig()">Save Settings</button>
+    </div>
+
+    <div class="card">
+      <div class="mode-row">
+        <button class="mode-btn active" id="btnAuto" onclick="setMode('auto')">Auto Detect</button>
+        <button class="mode-btn" id="btnManual" onclick="setMode('manual')">Manual Lock</button>
+      </div>
+      <div class="lang-grid">
+        <div>
+          <label>Saamne Wala</label>
+          <select id="otherLang" disabled>
+            <option value="auto" data-name="Auto Detect" selected>Auto Detect</option>
+            <option value="kn-IN" data-name="Kannada">Kannada</option>
+            <option value="ar-SA" data-name="Arabic">Arabic</option>
+            <option value="zh-CN" data-name="Chinese">Chinese</option>
+            <option value="ta-IN" data-name="Tamil">Tamil</option>
+            <option value="en-US" data-name="English">English</option>
+          </select>
+        </div>
+        <div>
+          <label>Aapki Bhasha</label>
+          <select id="userLang">
+            <option value="hi-IN" data-name="Hindi" selected>Hindi</option>
+            <option value="en-US" data-name="English">English</option>
+            <option value="ur-PK" data-name="Urdu">Urdu</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="hub">
+      <div class="pulse" id="pulse">LIVE</div>
+      <div class="status" id="status">Bluetooth earbud connect karein aur Start dabayein</div>
+      <div class="err" id="errBox"></div>
+      <button class="main-btn" id="mainBtn" onclick="toggleSession()">Start Hands-Free Coach</button>
+    </div>
+
+    <div class="card">
+      <div class="msg"><label>Saamne Wale Ne Kaha</label><div id="heard">-</div></div>
+      <div class="msg coach"><label>Earbud Whisper</label><div id="meaning">Waiting for voice...</div><div class="reply" id="reply"></div></div>
+      <div class="chips">
+        <button class="chip" onclick="handleInput('Neevu yellinda bandiddira?')">Kannada</button>
+        <button class="chip" onclick="handleInput('Min ayn antum?')">Arabic</button>
+        <button class="chip" onclick="testVoice()">Test Voice</button>
+        <button class="chip" onclick="replayLast()">Replay</button>
+      </div>
+    </div>
+
+    <div class="card"><label>Recent Turns</label><div class="history" id="history"></div></div>
+  </div>
+
+  <script>
+    let mode="auto", running=false, rec=null, lastSpeech="", retries=0;
+
+    window.onload = () => {
+      document.getElementById("apiKey").value = localStorage.getItem("gemini_key") || "";
+      document.getElementById("userCtx").value = localStorage.getItem("gemini_ctx") || "Main Mumbai se aaya hoon.";
+      const isLocal = location.protocol === "file:" || location.protocol === "content:";
+      if (isLocal) document.getElementById("envWarn").classList.add("show");
+      if (!localStorage.getItem("gemini_key")) {
+        document.getElementById("errBox").textContent = "Tip: Live AI ke liye API Key save karein (ya Kannada/Arabic test dabayein).";
+      }
+    };
+
+    function setErr(msg){ document.getElementById("errBox").textContent = msg || ""; }
+    function toggleDrawer(){ document.getElementById("drawer").classList.toggle("open"); }
+    function saveConfig(){
+      localStorage.setItem("gemini_key", document.getElementById("apiKey").value.trim());
+      localStorage.setItem("gemini_ctx", document.getElementById("userCtx").value.trim());
+      document.getElementById("drawer").classList.remove("open");
+      setErr("Settings saved.");
+    }
+
+    function setMode(nextMode){
+      mode = nextMode;
+      const sel = document.getElementById("otherLang");
+      document.getElementById("btnAuto").classList.toggle("active", mode==="auto");
+      document.getElementById("btnManual").classList.toggle("active", mode==="manual");
+      if(mode==="auto"){ sel.value="auto"; sel.disabled=true; document.getElementById("langBadge").textContent="AUTO"; }
+      else { sel.disabled=false; if(sel.value==="auto") sel.value="kn-IN"; document.getElementById("langBadge").textContent=sel.options[sel.selectedIndex].dataset.name.toUpperCase(); }
+      if(running) restartRec();
+    }
+
+    document.getElementById("otherLang").addEventListener("change",(e)=>{
+      if(mode==="manual"){ document.getElementById("langBadge").textContent=e.target.options[e.target.selectedIndex].dataset.name.toUpperCase(); if(running) restartRec(); }
+    });
+
+    function toggleSession(){ running ? stopSession() : startSession(); }
+
+    async function startSession(){
+      setErr("");
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if(!SR){ setErr("Browser SpeechRecognition support nahi karta. Chrome use karein."); return; }
+      if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+        try{
+          const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+          stream.getTracks().forEach(t=>t.stop());
+        }catch(e){
+          setErr("Mic permission block hai (" + e.name + "). HTTPS/Vercel + Chrome mein Allow karein.");
+          return;
+        }
+      }
+      running = true; retries = 0;
+      document.getElementById("mainBtn").textContent="Stop Live Coach";
+      document.getElementById("mainBtn").classList.add("on");
+      document.getElementById("pulse").classList.add("on");
+      document.getElementById("status").textContent="Listening continuously...";
+      startRec();
+    }
+
+    function stopSession(){
+      running = false;
+      if(rec){ rec.onend=null; try{rec.stop();}catch(_){} }
+      window.speechSynthesis.cancel();
+      document.getElementById("mainBtn").textContent="Start Hands-Free Coach";
+      document.getElementById("mainBtn").classList.remove("on");
+      document.getElementById("pulse").classList.remove("on");
+      document.getElementById("status").textContent="Stopped";
+    }
+
+    function startRec(){
+      if(!running) return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      rec = new SR();
+      rec.lang = mode==="auto" ? "en-US" : document.getElementById("otherLang").value;
+      rec.continuous = false;
+      rec.interimResults = false;
+
+      rec.onresult = async (ev) => {
+        retries = 0;
+        const text = ev.results[0][0].transcript.trim();
+        if(text) await handleInput(text);
+      };
+      rec.onerror = (e) => {
+        setErr("Mic/Speech error: " + e.error);
+        if(e.error === "not-allowed" || e.error === "service-not-allowed") stopSession();
+      };
+      rec.onend = () => {
+        if(!running || window.speechSynthesis.speaking) return;
+        retries++;
+        if(retries > 15){ stopSession(); setErr("Mic baar-baar band ho raha hai. Chrome/HTTPS check karein."); return; }
+        setTimeout(startRec, 400);
+      };
+      try{ rec.start(); }catch(e){ setErr("Start error: " + e.message); }
+    }
+
+    function restartRec(){ if(rec){ rec.onend=null; try{rec.stop();}catch(_){} } setTimeout(startRec,250); }
+    function testVoice(){ speak("Earbud test chal raha hai. Agar sunai de raha hai to audio OK hai.", document.getElementById("userLang").value); }
+    function replayLast(){ if(lastSpeech) speak(lastSpeech, document.getElementById("userLang").value); }
+
+    async function handleInput(spokenText){
+      setErr("");
+      const key = localStorage.getItem("gemini_key");
+      const ctx = localStorage.getItem("gemini_ctx") || "Main Mumbai se aaya hoon.";
+      const userSel = document.getElementById("userLang");
+      const userLangName = userSel.options[userSel.selectedIndex].dataset.name;
+      const lockedLang = mode==="manual" ? document.getElementById("otherLang").options[document.getElementById("otherLang").selectedIndex].dataset.name : "AUTO";
+
+      document.getElementById("heard").textContent = spokenText;
+      document.getElementById("status").textContent = "Gemini processing...";
+
+      if(!key){
+        const isAr = spokenText.toLowerCase().includes("ayn");
+        const detected = isAr ? "Arabic" : "Kannada";
+        const meaning = isAr ? "Yeh pooch rahe hain aap kahan se hain." : "Yeh aapse pooch rahe hain ki aap kahan se aaye hain.";
+        const reply = isAr ? "Ana min Mumbai" : "Naanu Mumbai inda bandiddini";
+        renderResult(detected, meaning, reply, userSel.value, `${meaning} Aap keh sakte hain: ${reply}`);
+        return;
+      }
+
+      const prompt = `Detect language (unless MANUAL lock: "${lockedLang}"). Text: "${spokenText}". User language: ${userLangName}. Context: "${ctx}". Return ONLY JSON: {"detected_language":"","meaning_in_user_lang":"","suggested_reply_phonetic":"","earbud_whisper":""}`;
+      try{
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`,{
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json"}})
+        });
+        const data = await res.json();
+        if(data.error) throw new Error(data.error.message);
+        const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+        renderResult(parsed.detected_language || lockedLang, parsed.meaning_in_user_lang || spokenText, parsed.suggested_reply_phonetic || "", userSel.value, parsed.earbud_whisper || parsed.meaning_in_user_lang);
+      }catch(e){
+        setErr("API error: " + e.message);
+        if(running) setTimeout(startRec, 900);
+      }
+    }
+
+    function renderResult(detected, meaning, reply, userLangCode, whisper){
+      document.getElementById("langBadge").textContent = (mode==="auto"?"AUTO: ":"") + String(detected).toUpperCase();
+      document.getElementById("meaning").textContent = meaning;
+      const replyEl = document.getElementById("reply");
+      if(reply){ replyEl.style.display="block"; replyEl.textContent=`Bolna: "${reply}"`; }
+      else { replyEl.style.display="none"; }
+      const h = document.getElementById("history");
+      const div = document.createElement("div"); div.className="h-item"; div.textContent=`[${detected}] ${meaning} -> ${reply}`; h.prepend(div);
+      lastSpeech = whisper;
+      speak(whisper, userLangCode);
+    }
+
+    function speak(text, lang){
+      if(rec){ rec.onend=null; try{rec.stop();}catch(_){} }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 0.96;
+      u.onstart = () => { document.getElementById("status").textContent="Earbud mein whisper chal raha hai..."; };
+      u.onend = () => {
+        document.getElementById("status").textContent = running ? "Listening continuously..." : "Ready";
+        if(running) setTimeout(startRec, 300);
+      };
+      u.onerror = (e) => { setErr("TTS error: " + e.error); };
+      window.speechSynthesis.speak(u);
+    }
+  </script>
+</body>
+</html>
