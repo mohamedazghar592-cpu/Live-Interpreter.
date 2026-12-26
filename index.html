@@ -31,11 +31,13 @@
     .hub{background:radial-gradient(circle at center,#162238 0%,#0d1320 100%);border-radius:22px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
     .pulse{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid var(--primary);background:rgba(59,130,246,.15);cursor:pointer;user-select:none}
     .pulse.on{border-color:var(--accent);background:rgba(16,185,129,.22);animation:pulse 1.5s infinite}
+    .pulse.busy{border-color:var(--warn);background:rgba(245,158,11,.2)}
     @keyframes pulse{0%{transform:scale(.97)}50%{transform:scale(1.04)}100%{transform:scale(.97)}}
     .status{font-size:12px;color:var(--muted);min-height:16px;word-break:break-word}
     .err{font-size:11px;color:#fca5a5;min-height:14px;word-break:break-word}
     .main-btn{width:100%;padding:12px;border-radius:14px;border:none;font-weight:700;font-size:14px;cursor:pointer;background:var(--accent);color:#042f2e}
     .main-btn.on{background:var(--danger);color:#fff}
+    .main-btn.busy{background:var(--warn);color:#1f1300}
     .msg{background:#090d16;border-radius:12px;padding:10px;border-left:3px solid var(--primary);margin-bottom:8px;word-break:break-word}
     .msg.coach{border-left-color:var(--accent);margin-bottom:10px}
     .reply{margin-top:6px;padding:8px;border-radius:8px;background:rgba(16,185,129,.14);color:#6ee7b7;font-size:13px;font-weight:600;display:none}
@@ -148,6 +150,8 @@
 
   <script>
     let mode = "auto", running = false, rec = null, lastSpeech = "", retries = 0, syncTimer = null;
+    let sessionState = "IDLE"; // IDLE | LISTENING | PROCESSING_SPEAKING | PAUSED
+    let pauseRequestedDuringSpeech = false;
 
     function getWhisperLabels(langName) {
       const map = {
@@ -161,6 +165,31 @@
       return map[langName] || map.English;
     }
 
+    function syncHubUI() {
+      const pulse = document.getElementById("pulse");
+      const btn = document.getElementById("mainBtn");
+      pulse.classList.remove("on", "busy");
+      btn.classList.remove("on", "busy");
+
+      if (sessionState === "LISTENING") {
+        pulse.classList.add("on");
+        pulse.textContent = "PAUSE";
+        btn.classList.add("on");
+        btn.textContent = "Pause Live Interpreter";
+      } else if (sessionState === "PROCESSING_SPEAKING") {
+        pulse.classList.add("busy");
+        pulse.textContent = pauseRequestedDuringSpeech ? "WAIT" : "AI";
+        btn.classList.add("busy");
+        btn.textContent = pauseRequestedDuringSpeech ? "Finishing Whisper..." : "Pause After Whisper";
+      } else if (sessionState === "PAUSED") {
+        pulse.textContent = "START";
+        btn.textContent = "Resume Live Interpreter";
+      } else {
+        pulse.textContent = "START";
+        btn.textContent = "Start Live Interpreter";
+      }
+    }
+
     window.onload = () => {
       document.getElementById("apiKey").value = localStorage.getItem("gemini_key") || "";
       document.getElementById("userCtx").value = localStorage.getItem("gemini_ctx") || "Main Mumbai se aaya hoon.";
@@ -171,6 +200,7 @@
       const savedUserLang = localStorage.getItem("user_lang");
       if (savedUserLang) document.getElementById("userLang").value = savedUserLang;
       updateModeUI();
+      syncHubUI();
       const isLocal = location.protocol === "file:" || location.protocol === "content:";
       if (isLocal) document.getElementById("envWarn").classList.add("show");
       if (!localStorage.getItem("gemini_key")) {
@@ -189,7 +219,7 @@
       localStorage.setItem("auto_hint_lang", document.getElementById("autoHintLang").value);
       document.getElementById("drawer").classList.remove("open");
       setErr("Settings saved.");
-      if (running) restartRec();
+      if (sessionState === "LISTENING") restartRec();
       setupWatchRemote();
     }
 
@@ -213,7 +243,7 @@
       if(mode==="manual" && sel.value==="auto") sel.value = "kn-IN";
       localStorage.setItem("incoming_lang", sel.value);
       updateModeUI();
-      if(running) restartRec();
+      if(sessionState === "LISTENING") restartRec();
     }
 
     function quickLock(code, name){
@@ -223,7 +253,7 @@
       localStorage.setItem("incoming_lang", code);
       updateModeUI();
       setErr(`Incoming Language set: ${name}. Ab ${name} mein boliye.`);
-      if(running) restartRec();
+      if(sessionState === "LISTENING") restartRec();
     }
 
     document.getElementById("otherLang").addEventListener("change",(e)=>{
@@ -231,17 +261,27 @@
       localStorage.setItem("incoming_lang", val);
       mode = (val === "auto") ? "auto" : "manual";
       updateModeUI();
-      if(running) restartRec();
+      if(sessionState === "LISTENING") restartRec();
     });
 
     document.getElementById("userLang").addEventListener("change",(e)=>{
       localStorage.setItem("user_lang", e.target.value);
     });
 
-    function toggleSession(){ running ? stopSession() : startSession(); }
+    function toggleSession(){
+      if (sessionState === "LISTENING") {
+        stopSession();
+      } else if (sessionState === "PROCESSING_SPEAKING" || window.speechSynthesis.speaking) {
+        pauseRequestedDuringSpeech = true;
+        syncHubUI();
+        document.getElementById("status").textContent = "Whisper complete hone ke baad pause hoga...";
+      } else {
+        startSession();
+      }
+    }
 
     async function startSession(){
-      if (running) return;
+      if (sessionState === "LISTENING" || sessionState === "PROCESSING_SPEAKING") return;
       setErr("");
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if(!SR){ setErr("Browser SpeechRecognition support nahi karta. Chrome use karein."); return; }
@@ -254,31 +294,43 @@
           return;
         }
       }
-      running = true; retries = 0;
-      document.getElementById("mainBtn").textContent = "Stop Live Interpreter";
-      document.getElementById("mainBtn").classList.add("on");
-      document.getElementById("pulse").classList.add("on");
-      document.getElementById("pulse").textContent = "STOP";
+      running = true;
+      pauseRequestedDuringSpeech = false;
+      sessionState = "LISTENING";
+      retries = 0;
+      syncHubUI();
       document.getElementById("status").textContent = "Listening continuously...";
       pushWatchState("ON");
       startRec();
     }
 
     function stopSession(){
-      if (!running) return;
+      if (sessionState === "PROCESSING_SPEAKING" || window.speechSynthesis.speaking) {
+        pauseRequestedDuringSpeech = true;
+        syncHubUI();
+        document.getElementById("status").textContent = "Whisper complete hone ke baad pause hoga...";
+        return;
+      }
       running = false;
+      pauseRequestedDuringSpeech = false;
+      sessionState = "PAUSED";
       if(rec){ rec.onend=null; try{rec.stop();}catch(_){} }
-      window.speechSynthesis.cancel();
-      document.getElementById("mainBtn").textContent = "Start Live Interpreter";
-      document.getElementById("mainBtn").classList.remove("on");
-      document.getElementById("pulse").classList.remove("on");
-      document.getElementById("pulse").textContent = "START";
-      document.getElementById("status").textContent = "Stopped";
+      syncHubUI();
+      document.getElementById("status").textContent = "Paused (apna reply dein) — Resume ke liye Start dabayein";
+      pushWatchState("OFF");
+    }
+
+    function finalizePauseAfterSpeech() {
+      running = false;
+      pauseRequestedDuringSpeech = false;
+      sessionState = "PAUSED";
+      syncHubUI();
+      document.getElementById("status").textContent = "Whisper complete — Paused (apna reply dein)";
       pushWatchState("OFF");
     }
 
     function startRec(){
-      if(!running) return;
+      if(!running || sessionState !== "LISTENING") return;
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       rec = new SR();
       const otherVal = document.getElementById("otherLang").value;
@@ -290,23 +342,47 @@
       rec.onresult = async (ev) => {
         retries = 0;
         const text = ev.results[0][0].transcript.trim();
-        if(text) await handleInput(text);
+        if(!text) return;
+
+        // Sawal pick-up hote hi incoming mic pause; AI apna jawab complete karega
+        running = false;
+        sessionState = "PROCESSING_SPEAKING";
+        if(rec){ rec.onend=null; try{rec.stop();}catch(_){} }
+        syncHubUI();
+        document.getElementById("status").textContent = "Sawal pick ho gaya — mic paused, AI jawab de raha hai...";
+        await handleInput(text);
       };
       rec.onerror = (e) => {
+        if (sessionState !== "LISTENING") return;
         setErr("Mic/Speech error: " + e.error);
-        if(e.error === "not-allowed" || e.error === "service-not-allowed") stopSession();
+        if(e.error === "not-allowed" || e.error === "service-not-allowed") {
+          running = false;
+          sessionState = "PAUSED";
+          syncHubUI();
+          pushWatchState("OFF");
+        }
       };
       rec.onend = () => {
-        if(!running || window.speechSynthesis.speaking) return;
+        if(!running || sessionState !== "LISTENING" || window.speechSynthesis.speaking) return;
         retries++;
-        if(retries > 15){ stopSession(); setErr("Mic baar-baar band ho raha hai. Chrome/HTTPS check karein."); return; }
+        if(retries > 15){
+          running = false;
+          sessionState = "PAUSED";
+          syncHubUI();
+          setErr("Mic baar-baar band ho raha hai. Chrome/HTTPS check karein.");
+          return;
+        }
         setTimeout(startRec, 400);
       };
       try{ rec.start(); }catch(e){ setErr("Start error: " + e.message); }
     }
 
-    function restartRec(){ if(rec){ rec.onend=null; try{rec.stop();}catch(_){} } setTimeout(startRec,250); }
-    function replayLast(){ if(lastSpeech) speak(lastSpeech, document.getElementById("userLang").value); }
+    function restartRec(){
+      if(rec){ rec.onend=null; try{rec.stop();}catch(_){} }
+      if(sessionState === "LISTENING") setTimeout(startRec, 250);
+    }
+
+    function replayLast(){ if(lastSpeech) speak(lastSpeech, document.getElementById("userLang").value, { autoPauseAfter: false }); }
 
     async function handleInput(spokenText){
       setErr("");
@@ -320,13 +396,13 @@
       const labels = getWhisperLabels(userLangName);
 
       document.getElementById("heard").textContent = spokenText;
-      document.getElementById("status").textContent = "Gemini processing...";
+      document.getElementById("status").textContent = "Gemini processing (mic paused)...";
 
       if(!key){
         const meaning = userLangName === "Arabic" ? "من أين أنت؟" : userLangName === "English" ? "Where are you from?" : "आप कहाँ से आए हैं?";
         const reply = lockedLang === "Arabic" ? "Ana min Mumbai" : lockedLang === "Chinese" ? "Wo lai zi Mengmai" : lockedLang === "Kannada" ? "Naanu Mumbai inda bandiddini" : "I am from Mumbai.";
         const whisper = `${labels.say}: ${meaning}. ${labels.reply}: ${reply}.`;
-        renderResult(lockedLang === "AUTO" ? "AUTO" : lockedLang, meaning, reply, userSel.value, whisper);
+        renderResult(lockedLang === "AUTO" ? "AUTO" : lockedLang, meaning, reply, userSel.value, whisper, true);
         return;
       }
 
@@ -357,14 +433,14 @@ Return ONLY valid JSON:
         const meaning = parsed.meaning_in_user_lang || "";
         const reply = parsed.suggested_reply || "";
         const whisper = parsed.earbud_whisper || (meaning ? `${labels.say}: ${meaning}${reply ? `. ${labels.reply}: ${reply}.` : ""}` : "");
-        renderResult(detected, meaning || spokenText, reply, userSel.value, whisper);
+        renderResult(detected, meaning || spokenText, reply, userSel.value, whisper, true);
       }catch(e){
         setErr("API error: " + e.message);
-        if(running) setTimeout(startRec, 900);
+        finalizePauseAfterSpeech();
       }
     }
 
-    function renderResult(detected, meaning, reply, userLangCode, whisper){
+    function renderResult(detected, meaning, reply, userLangCode, whisper, autoPauseAfter = true){
       document.getElementById("langBadge").textContent = (mode==="auto"?"AUTO: ":"LOCK: ") + String(detected).toUpperCase();
       document.getElementById("meaning").textContent = whisper || meaning;
       const replyEl = document.getElementById("reply");
@@ -373,20 +449,31 @@ Return ONLY valid JSON:
 
       saveTurn(detected, meaning, reply);
       lastSpeech = whisper;
-      if(whisper) speak(whisper, userLangCode);
+      if(whisper) speak(whisper, userLangCode, { autoPauseAfter });
+      else if (autoPauseAfter) finalizePauseAfterSpeech();
     }
 
-    function speak(text, lang){
+    function speak(text, lang, opts = { autoPauseAfter: true }){
       if(rec){ rec.onend=null; try{rec.stop();}catch(_){} }
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang; u.rate = 0.98;
-      u.onstart = () => { document.getElementById("status").textContent="Earbud whisper playing..."; };
-      u.onend = () => {
-        document.getElementById("status").textContent = running ? "Listening continuously..." : "Ready";
-        if(running) setTimeout(startRec, 300);
+      u.onstart = () => {
+        document.getElementById("status").textContent = pauseRequestedDuringSpeech
+          ? "Whisper chal raha hai — khatam hote hi pause hoga..."
+          : "Earbud whisper playing (mic paused)...";
       };
-      u.onerror = (e) => { setErr("TTS error: " + e.error); };
+      u.onend = () => {
+        if (opts.autoPauseAfter || pauseRequestedDuringSpeech) {
+          finalizePauseAfterSpeech();
+        } else {
+          document.getElementById("status").textContent = sessionState === "LISTENING" ? "Listening continuously..." : "Ready";
+        }
+      };
+      u.onerror = (e) => {
+        setErr("TTS error: " + e.error);
+        if (opts.autoPauseAfter || pauseRequestedDuringSpeech) finalizePauseAfterSpeech();
+      };
       window.speechSynthesis.speak(u);
     }
 
@@ -425,8 +512,9 @@ Return ONLY valid JSON:
           const r = await fetch(syncUrl, { cache: "no-store" });
           if(!r.ok) return;
           const j = await r.json();
-          if(j.state === "ON" && !running) startSession();
-          if(j.state === "OFF" && running) stopSession();
+          if(j.state === "ON" && sessionState === "PAUSED" || (j.state === "ON" && sessionState === "IDLE")) startSession();
+          if(j.state === "OFF" && sessionState === "LISTENING") stopSession();
+          if(j.state === "OFF" && sessionState === "PROCESSING_SPEAKING") pauseRequestedDuringSpeech = true;
         } catch(_) {}
       }, 2500);
     }
@@ -443,7 +531,13 @@ Return ONLY valid JSON:
       } catch(_) {}
     }
 
-    window.LiveInterpreterRemote = { start: startSession, stop: stopSession, toggle: toggleSession, status: () => running ? "ON" : "OFF" };
+    window.LiveInterpreterRemote = {
+      start: startSession,
+      pause: stopSession,
+      stop: stopSession,
+      toggle: toggleSession,
+      status: () => sessionState
+    };
   </script>
 </body>
 </html>
