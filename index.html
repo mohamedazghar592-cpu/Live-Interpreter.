@@ -20,7 +20,7 @@
     .warn{display:none;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:#fcd34d;border-radius:12px;padding:10px;font-size:12px;line-height:1.4}
     .warn.show{display:block}
     .drawer{display:none;flex-direction:column;gap:8px}.drawer.open{display:flex}
-    .drawer input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:#090d16;color:var(--text);font-size:13px}
+    .drawer input,.drawer select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:#090d16;color:var(--text);font-size:13px}
     .btn-primary{width:100%;background:var(--primary);color:#fff;border:none;padding:10px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer}
     .mode-row,.lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
     .mode-row{margin-bottom:8px}
@@ -64,6 +64,14 @@
       <input type="password" id="apiKey" placeholder="Gemini API Key" />
       <label>Aapka Context (Short)</label>
       <input type="text" id="userCtx" placeholder="e.g., Main Mumbai se aaya hoon." />
+      <label>Auto Detect Default Mic Language</label>
+      <select id="autoHintLang">
+        <option value="en-US" data-name="English" selected>English (Default)</option>
+        <option value="ar-SA" data-name="Arabic">Arabic</option>
+        <option value="kn-IN" data-name="Kannada">Kannada</option>
+        <option value="zh-CN" data-name="Chinese">Chinese</option>
+        <option value="hi-IN" data-name="Hindi">Hindi</option>
+      </select>
       <label>Watch Remote Sync URL (Optional)</label>
       <input type="text" id="syncUrl" placeholder="e.g., https://your-sync-endpoint/state" />
       <button class="btn-primary" onclick="saveConfig()">Save Settings</button>
@@ -76,14 +84,25 @@
       </div>
       <div class="lang-grid">
         <div>
-          <label>Saamne Wala</label>
-          <select id="otherLang" disabled>
+          <label>Incoming Language (Saamne Wala)</label>
+          <select id="otherLang">
             <option value="auto" data-name="Auto Detect" selected>Auto Detect</option>
-            <option value="kn-IN" data-name="Kannada">Kannada</option>
+            <option value="en-US" data-name="English">English</option>
             <option value="ar-SA" data-name="Arabic">Arabic</option>
             <option value="zh-CN" data-name="Chinese">Chinese</option>
+            <option value="kn-IN" data-name="Kannada">Kannada</option>
+            <option value="hi-IN" data-name="Hindi">Hindi</option>
+            <option value="ur-PK" data-name="Urdu">Urdu</option>
             <option value="ta-IN" data-name="Tamil">Tamil</option>
-            <option value="en-US" data-name="English">English</option>
+            <option value="te-IN" data-name="Telugu">Telugu</option>
+            <option value="ml-IN" data-name="Malayalam">Malayalam</option>
+            <option value="es-ES" data-name="Spanish">Spanish</option>
+            <option value="fr-FR" data-name="French">French</option>
+            <option value="de-DE" data-name="German">German</option>
+            <option value="ja-JP" data-name="Japanese">Japanese</option>
+            <option value="ko-KR" data-name="Korean">Korean</option>
+            <option value="tr-TR" data-name="Turkish">Turkish</option>
+            <option value="ru-RU" data-name="Russian">Russian</option>
           </select>
         </div>
         <div>
@@ -92,6 +111,9 @@
             <option value="hi-IN" data-name="Hindi" selected>Hindi</option>
             <option value="en-US" data-name="English">English</option>
             <option value="ur-PK" data-name="Urdu">Urdu</option>
+            <option value="ar-SA" data-name="Arabic">Arabic</option>
+            <option value="kn-IN" data-name="Kannada">Kannada</option>
+            <option value="ta-IN" data-name="Tamil">Tamil</option>
           </select>
         </div>
       </div>
@@ -108,9 +130,9 @@
       <div class="msg"><label>Saamne Wale Ne Kaha</label><div id="heard">-</div></div>
       <div class="msg coach"><label>Earbud Whisper</label><div id="meaning">Waiting for voice...</div><div class="reply" id="reply"></div></div>
       <div class="chips">
-        <button class="chip" onclick="handleInput('Neevu yellinda bandiddira?')">Kannada</button>
-        <button class="chip" onclick="handleInput('Min ayn antum?')">Arabic</button>
-        <button class="chip" onclick="testVoice()">Test Voice</button>
+        <button class="chip" onclick="quickLock('kn-IN','Kannada')">Kannada</button>
+        <button class="chip" onclick="quickLock('ar-SA','Arabic')">Arabic</button>
+        <button class="chip" onclick="quickLock('zh-CN','Chinese')">Chinese</button>
         <button class="chip" onclick="replayLast()">Replay</button>
       </div>
     </div>
@@ -131,10 +153,14 @@
       document.getElementById("apiKey").value = localStorage.getItem("gemini_key") || "";
       document.getElementById("userCtx").value = localStorage.getItem("gemini_ctx") || "Main Mumbai se aaya hoon.";
       document.getElementById("syncUrl").value = localStorage.getItem("watch_sync_url") || "";
+      document.getElementById("autoHintLang").value = localStorage.getItem("auto_hint_lang") || "en-US";
+      const savedIncoming = localStorage.getItem("incoming_lang") || "auto";
+      document.getElementById("otherLang").value = savedIncoming;
+      updateModeUI();
       const isLocal = location.protocol === "file:" || location.protocol === "content:";
       if (isLocal) document.getElementById("envWarn").classList.add("show");
       if (!localStorage.getItem("gemini_key")) {
-        document.getElementById("errBox").textContent = "Tip: Live AI ke liye Settings mein API Key save karein (ya Kannada/Arabic test dabayein).";
+        document.getElementById("errBox").textContent = "Tip: Live AI ke liye Settings mein API Key save karein.";
       }
       loadHistory();
       setupWatchRemote();
@@ -146,23 +172,52 @@
       localStorage.setItem("gemini_key", document.getElementById("apiKey").value.trim());
       localStorage.setItem("gemini_ctx", document.getElementById("userCtx").value.trim());
       localStorage.setItem("watch_sync_url", document.getElementById("syncUrl").value.trim());
+      localStorage.setItem("auto_hint_lang", document.getElementById("autoHintLang").value);
       document.getElementById("drawer").classList.remove("open");
       setErr("Settings saved.");
+      if (running) restartRec();
       setupWatchRemote();
+    }
+
+    function updateModeUI(){
+      const sel = document.getElementById("otherLang");
+      sel.disabled = false; // Always enabled so incoming language can be selected directly
+      const isSpecific = sel.value !== "auto";
+      document.getElementById("btnAuto").classList.toggle("active", mode==="auto");
+      document.getElementById("btnManual").classList.toggle("active", mode==="manual");
+      if(isSpecific){
+        const name = sel.options[sel.selectedIndex].dataset.name.toUpperCase();
+        document.getElementById("langBadge").textContent = (mode==="auto" ? "AUTO: " : "LOCK: ") + name;
+      } else {
+        document.getElementById("langBadge").textContent = "AUTO";
+      }
     }
 
     function setMode(nextMode){
       mode = nextMode;
       const sel = document.getElementById("otherLang");
-      document.getElementById("btnAuto").classList.toggle("active", mode==="auto");
-      document.getElementById("btnManual").classList.toggle("active", mode==="manual");
-      if(mode==="auto"){ sel.value="auto"; sel.disabled=true; document.getElementById("langBadge").textContent="AUTO"; }
-      else { sel.disabled=false; if(sel.value==="auto") sel.value="kn-IN"; document.getElementById("langBadge").textContent=sel.options[sel.selectedIndex].dataset.name.toUpperCase(); }
+      if(mode==="manual" && sel.value==="auto") sel.value = "kn-IN";
+      localStorage.setItem("incoming_lang", sel.value);
+      updateModeUI();
+      if(running) restartRec();
+    }
+
+    function quickLock(code, name){
+      mode = "manual";
+      const sel = document.getElementById("otherLang");
+      sel.value = code;
+      localStorage.setItem("incoming_lang", code);
+      updateModeUI();
+      setErr(`Incoming Language set: ${name}. Ab ${name} mein boliye.`);
       if(running) restartRec();
     }
 
     document.getElementById("otherLang").addEventListener("change",(e)=>{
-      if(mode==="manual"){ document.getElementById("langBadge").textContent=e.target.options[e.target.selectedIndex].dataset.name.toUpperCase(); if(running) restartRec(); }
+      const val = e.target.value;
+      localStorage.setItem("incoming_lang", val);
+      mode = (val === "auto") ? "auto" : "manual";
+      updateModeUI();
+      if(running) restartRec();
     });
 
     function toggleSession(){ running ? stopSession() : startSession(); }
@@ -208,7 +263,9 @@
       if(!running) return;
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       rec = new SR();
-      rec.lang = mode==="auto" ? "en-US" : document.getElementById("otherLang").value;
+      const otherVal = document.getElementById("otherLang").value;
+      const hint = localStorage.getItem("auto_hint_lang") || document.getElementById("autoHintLang").value || "en-US";
+      rec.lang = (otherVal === "auto") ? hint : otherVal;
       rec.continuous = false;
       rec.interimResults = false;
 
@@ -231,7 +288,6 @@
     }
 
     function restartRec(){ if(rec){ rec.onend=null; try{rec.stop();}catch(_){} } setTimeout(startRec,250); }
-    function testVoice(){ speak("Earbud test chal raha hai. Agar sunai de raha hai to audio OK hai.", document.getElementById("userLang").value); }
     function replayLast(){ if(lastSpeech) speak(lastSpeech, document.getElementById("userLang").value); }
 
     async function handleInput(spokenText){
@@ -240,32 +296,32 @@
       const ctx = localStorage.getItem("gemini_ctx") || "Main Mumbai se aaya hoon.";
       const userSel = document.getElementById("userLang");
       const userLangName = userSel.options[userSel.selectedIndex].dataset.name;
-      const lockedLang = mode==="manual" ? document.getElementById("otherLang").options[document.getElementById("otherLang").selectedIndex].dataset.name : "AUTO";
+      const otherSel = document.getElementById("otherLang");
+      const isSpecific = otherSel.value !== "auto";
+      const lockedLang = isSpecific ? otherSel.options[otherSel.selectedIndex].dataset.name : "AUTO";
 
       document.getElementById("heard").textContent = spokenText;
       document.getElementById("status").textContent = "Gemini processing...";
 
       if(!key){
-        const isAr = spokenText.toLowerCase().includes("ayn");
-        const detected = isAr ? "Arabic" : "Kannada";
-        const meaning = isAr ? "Aap kahan se hain?" : "Aap kahan se aaye hain?";
-        const reply = isAr ? "Ana min Mumbai" : "Naanu Mumbai inda bandiddini";
-        const whisper = `Woh keh rahe hain: ${meaning} Aap keh sakte hain: ${reply}`;
-        renderResult(detected, meaning, reply, userSel.value, whisper);
+        const meaning = "Aap kahan se aaye hain?";
+        const reply = lockedLang === "Arabic" ? "Ana min Mumbai" : lockedLang === "Chinese" ? "Wo lai zi Mengmai" : "Naanu Mumbai inda bandiddini";
+        const whisper = `Woh keh rahe hain: ${meaning}. Aap keh sakte hain: ${reply}.`;
+        renderResult(lockedLang === "AUTO" ? "AUTO" : lockedLang, meaning, reply, userSel.value, whisper);
         return;
       }
 
-      const prompt = `You are a concise live earbud interpreter.
-Detect the language of what the other person said (unless MANUAL lock is "${lockedLang}").
+      const prompt = `You are a concise international business interpreter.
+Incoming language mode: ${isSpecific ? "LOCKED (" + lockedLang + ")" : "AUTO DETECT"}.
 Spoken text: "${spokenText}"
-User's preferred language (for meaning/whisper): ${userLangName}
+User preferred language: ${userLangName}
 User context: "${ctx}"
 
 Rules:
-1. Do NOT explain or add extra commentary.
-2. "meaning_in_user_lang": short direct meaning in ${userLangName}.
-3. "suggested_reply": short natural reply in the OTHER person's detected language.
-4. "earbud_whisper": MUST be short and natural in ${userLangName} ONLY, exact format: "Woh keh rahe hain: <short meaning in ${userLangName}>. Aap keh sakte hain: <suggested_reply>."
+1. Identify/use the incoming language accurately (if LOCKED, keep it ${lockedLang}).
+2. "meaning_in_user_lang": short accurate translation in ${userLangName} only.
+3. "suggested_reply": short natural business reply in the OTHER person's language (NOT ${userLangName} unless the other person spoke ${userLangName}).
+4. "earbud_whisper": ONLY in ${userLangName}, exact short format: "Woh keh rahe hain: <meaning_in_user_lang>. Aap keh sakte hain: <suggested_reply>."
 
 Return ONLY valid JSON:
 {"detected_language":"","meaning_in_user_lang":"","suggested_reply":"","earbud_whisper":""}`;
@@ -278,7 +334,7 @@ Return ONLY valid JSON:
         const data = await res.json();
         if(data.error) throw new Error(data.error.message);
         const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
-        const detected = parsed.detected_language || lockedLang;
+        const detected = isSpecific ? lockedLang : (parsed.detected_language || "AUTO");
         const meaning = parsed.meaning_in_user_lang || "";
         const reply = parsed.suggested_reply || "";
         const whisper = parsed.earbud_whisper || (meaning ? `Woh keh rahe hain: ${meaning}${reply ? `. Aap keh sakte hain: ${reply}.` : ""}` : "");
@@ -290,7 +346,7 @@ Return ONLY valid JSON:
     }
 
     function renderResult(detected, meaning, reply, userLangCode, whisper){
-      document.getElementById("langBadge").textContent = (mode==="auto"?"AUTO: ":"") + String(detected).toUpperCase();
+      document.getElementById("langBadge").textContent = (mode==="auto"?"AUTO: ":"LOCK: ") + String(detected).toUpperCase();
       document.getElementById("meaning").textContent = whisper || meaning;
       const replyEl = document.getElementById("reply");
       if(reply){ replyEl.style.display="block"; replyEl.textContent=`Bolna (${detected}): "${reply}"`; }
@@ -334,12 +390,8 @@ Return ONLY valid JSON:
       });
     }
 
-    function clearHistory(){
-      localStorage.removeItem("li_history");
-      loadHistory();
-    }
+    function clearHistory(){ localStorage.removeItem("li_history"); loadHistory(); }
 
-    // Watch / Remote Link Hooks (URL command + optional polling endpoint)
     function setupWatchRemote(){
       if(syncTimer) { clearInterval(syncTimer); syncTimer = null; }
       const url = new URLSearchParams(location.search);
@@ -371,8 +423,6 @@ Return ONLY valid JSON:
         });
       } catch(_) {}
     }
-
-    window.LiveInterpreterRemote = { start: startSession, stop: stopSession, toggle: toggleSession, status: () => running ? "ON" : "OFF" };
   </script>
 </body>
 </html>
