@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#090d16" />
-  <title>Ear-Coach Live</title>
+  <title>Live Interpreter</title>
   <style>
     :root { --bg:#090d16; --card:#121927; --border:#1e293b; --primary:#3b82f6; --accent:#10b981; --danger:#ef4444; --warn:#f59e0b; --text:#f8fafc; --muted:#94a3b8; }
     *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -15,6 +15,7 @@
     .header{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:8px}
     .brand{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
     .badge{font-size:10px;padding:3px 7px;border-radius:999px;background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
+    .header-actions{display:flex;gap:6px;align-items:center}
     .btn-sm{background:#1e293b;color:var(--text);border:1px solid #334155;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer}
     .warn{display:none;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:#fcd34d;border-radius:12px;padding:10px;font-size:12px;line-height:1.4}
     .warn.show{display:block}
@@ -28,7 +29,7 @@
     label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
     select{width:100%;background:#090d16;color:var(--text);border:1px solid var(--border);padding:8px;border-radius:8px;font-size:13px}
     .hub{background:radial-gradient(circle at center,#162238 0%,#0d1320 100%);border-radius:22px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
-    .pulse{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid var(--primary);background:rgba(59,130,246,.15)}
+    .pulse{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid var(--primary);background:rgba(59,130,246,.15);cursor:pointer;user-select:none}
     .pulse.on{border-color:var(--accent);background:rgba(16,185,129,.22);animation:pulse 1.5s infinite}
     @keyframes pulse{0%{transform:scale(.97)}50%{transform:scale(1.04)}100%{transform:scale(.97)}}
     .status{font-size:12px;color:var(--muted);min-height:16px;word-break:break-word}
@@ -40,15 +41,18 @@
     .reply{margin-top:6px;padding:8px;border-radius:8px;background:rgba(16,185,129,.14);color:#6ee7b7;font-size:13px;font-weight:600;display:none}
     .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
     .chip{background:#1e293b;color:#cbd5e1;border:1px solid #334155;padding:8px 4px;border-radius:10px;font-size:11px;font-weight:600;cursor:pointer;text-align:center}
-    .history{max-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:12px}
-    .h-item{background:#090d16;border:1px solid var(--border);border-radius:10px;padding:8px;color:#cbd5e1}
+    .history-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+    .history{max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:12px}
+    .h-item{background:#090d16;border:1px solid var(--border);border-radius:10px;padding:8px;color:#cbd5e1;line-height:1.4}
   </style>
 </head>
 <body>
   <div class="app">
     <div class="header">
-      <div class="brand"><span>Ear-Coach</span><span class="badge" id="langBadge">AUTO</span></div>
-      <button class="btn-sm" onclick="toggleDrawer()">API Key</button>
+      <div class="brand"><span>Live Interpreter</span><span class="badge" id="langBadge">AUTO</span></div>
+      <div class="header-actions">
+        <button class="btn-sm" onclick="toggleDrawer()">Settings</button>
+      </div>
     </div>
 
     <div class="warn" id="envWarn">
@@ -56,8 +60,12 @@
     </div>
 
     <div class="card drawer" id="drawer">
-      <input type="password" id="apiKey" placeholder="Gemini API Key (AIzaSy...)" />
-      <input type="text" id="userCtx" placeholder="Context (e.g., Main Mumbai se hoon)" />
+      <label>Gemini API Key</label>
+      <input type="password" id="apiKey" placeholder="Gemini API Key" />
+      <label>Aapka Context (Short)</label>
+      <input type="text" id="userCtx" placeholder="e.g., Main Mumbai se aaya hoon." />
+      <label>Watch Remote Sync URL (Optional)</label>
+      <input type="text" id="syncUrl" placeholder="e.g., https://your-sync-endpoint/state" />
       <button class="btn-primary" onclick="saveConfig()">Save Settings</button>
     </div>
 
@@ -90,10 +98,10 @@
     </div>
 
     <div class="hub">
-      <div class="pulse" id="pulse">LIVE</div>
+      <div class="pulse" id="pulse" onclick="toggleSession()">START</div>
       <div class="status" id="status">Bluetooth earbud connect karein aur Start dabayein</div>
       <div class="err" id="errBox"></div>
-      <button class="main-btn" id="mainBtn" onclick="toggleSession()">Start Hands-Free Coach</button>
+      <button class="main-btn" id="mainBtn" onclick="toggleSession()">Start Live Interpreter</button>
     </div>
 
     <div class="card">
@@ -107,20 +115,29 @@
       </div>
     </div>
 
-    <div class="card"><label>Recent Turns</label><div class="history" id="history"></div></div>
+    <div class="card">
+      <div class="history-head">
+        <label style="margin:0">Recent Turns (Saved)</label>
+        <button class="btn-sm" style="padding:3px 8px;font-size:10px" onclick="clearHistory()">Clear</button>
+      </div>
+      <div class="history" id="history"></div>
+    </div>
   </div>
 
   <script>
-    let mode="auto", running=false, rec=null, lastSpeech="", retries=0;
+    let mode = "auto", running = false, rec = null, lastSpeech = "", retries = 0, syncTimer = null;
 
     window.onload = () => {
       document.getElementById("apiKey").value = localStorage.getItem("gemini_key") || "";
       document.getElementById("userCtx").value = localStorage.getItem("gemini_ctx") || "Main Mumbai se aaya hoon.";
+      document.getElementById("syncUrl").value = localStorage.getItem("watch_sync_url") || "";
       const isLocal = location.protocol === "file:" || location.protocol === "content:";
       if (isLocal) document.getElementById("envWarn").classList.add("show");
       if (!localStorage.getItem("gemini_key")) {
-        document.getElementById("errBox").textContent = "Tip: Live AI ke liye API Key save karein (ya Kannada/Arabic test dabayein).";
+        document.getElementById("errBox").textContent = "Tip: Live AI ke liye Settings mein API Key save karein (ya Kannada/Arabic test dabayein).";
       }
+      loadHistory();
+      setupWatchRemote();
     };
 
     function setErr(msg){ document.getElementById("errBox").textContent = msg || ""; }
@@ -128,8 +145,10 @@
     function saveConfig(){
       localStorage.setItem("gemini_key", document.getElementById("apiKey").value.trim());
       localStorage.setItem("gemini_ctx", document.getElementById("userCtx").value.trim());
+      localStorage.setItem("watch_sync_url", document.getElementById("syncUrl").value.trim());
       document.getElementById("drawer").classList.remove("open");
       setErr("Settings saved.");
+      setupWatchRemote();
     }
 
     function setMode(nextMode){
@@ -149,6 +168,7 @@
     function toggleSession(){ running ? stopSession() : startSession(); }
 
     async function startSession(){
+      if (running) return;
       setErr("");
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if(!SR){ setErr("Browser SpeechRecognition support nahi karta. Chrome use karein."); return; }
@@ -162,21 +182,26 @@
         }
       }
       running = true; retries = 0;
-      document.getElementById("mainBtn").textContent="Stop Live Coach";
+      document.getElementById("mainBtn").textContent = "Stop Live Interpreter";
       document.getElementById("mainBtn").classList.add("on");
       document.getElementById("pulse").classList.add("on");
-      document.getElementById("status").textContent="Listening continuously...";
+      document.getElementById("pulse").textContent = "STOP";
+      document.getElementById("status").textContent = "Listening continuously...";
+      pushWatchState("ON");
       startRec();
     }
 
     function stopSession(){
+      if (!running) return;
       running = false;
       if(rec){ rec.onend=null; try{rec.stop();}catch(_){} }
       window.speechSynthesis.cancel();
-      document.getElementById("mainBtn").textContent="Start Hands-Free Coach";
+      document.getElementById("mainBtn").textContent = "Start Live Interpreter";
       document.getElementById("mainBtn").classList.remove("on");
       document.getElementById("pulse").classList.remove("on");
-      document.getElementById("status").textContent="Stopped";
+      document.getElementById("pulse").textContent = "START";
+      document.getElementById("status").textContent = "Stopped";
+      pushWatchState("OFF");
     }
 
     function startRec(){
@@ -223,13 +248,28 @@
       if(!key){
         const isAr = spokenText.toLowerCase().includes("ayn");
         const detected = isAr ? "Arabic" : "Kannada";
-        const meaning = isAr ? "Yeh pooch rahe hain aap kahan se hain." : "Yeh aapse pooch rahe hain ki aap kahan se aaye hain.";
+        const meaning = isAr ? "Aap kahan se hain?" : "Aap kahan se aaye hain?";
         const reply = isAr ? "Ana min Mumbai" : "Naanu Mumbai inda bandiddini";
-        renderResult(detected, meaning, reply, userSel.value, `${meaning} Aap keh sakte hain: ${reply}`);
+        const whisper = `Woh keh rahe hain: ${meaning} Aap keh sakte hain: ${reply}`;
+        renderResult(detected, meaning, reply, userSel.value, whisper);
         return;
       }
 
-      const prompt = `Detect language (unless MANUAL lock: "${lockedLang}"). Text: "${spokenText}". User language: ${userLangName}. Context: "${ctx}". Return ONLY JSON: {"detected_language":"","meaning_in_user_lang":"","suggested_reply_phonetic":"","earbud_whisper":""}`;
+      const prompt = `You are a concise live earbud interpreter.
+Detect the language of what the other person said (unless MANUAL lock is "${lockedLang}").
+Spoken text: "${spokenText}"
+User's preferred language (for meaning/whisper): ${userLangName}
+User context: "${ctx}"
+
+Rules:
+1. Do NOT explain or add extra commentary.
+2. "meaning_in_user_lang": short direct meaning in ${userLangName}.
+3. "suggested_reply": short natural reply in the OTHER person's detected language.
+4. "earbud_whisper": MUST be short and natural in ${userLangName} ONLY, exact format: "Woh keh rahe hain: <short meaning in ${userLangName}>. Aap keh sakte hain: <suggested_reply>."
+
+Return ONLY valid JSON:
+{"detected_language":"","meaning_in_user_lang":"","suggested_reply":"","earbud_whisper":""}`;
+
       try{
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`, {
           method:"POST", headers:{"Content-Type":"application/json"},
@@ -238,7 +278,11 @@
         const data = await res.json();
         if(data.error) throw new Error(data.error.message);
         const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
-        renderResult(parsed.detected_language || lockedLang, parsed.meaning_in_user_lang || spokenText, parsed.suggested_reply_phonetic || "", userSel.value, parsed.earbud_whisper || parsed.meaning_in_user_lang);
+        const detected = parsed.detected_language || lockedLang;
+        const meaning = parsed.meaning_in_user_lang || "";
+        const reply = parsed.suggested_reply || "";
+        const whisper = parsed.earbud_whisper || (meaning ? `Woh keh rahe hain: ${meaning}${reply ? `. Aap keh sakte hain: ${reply}.` : ""}` : "");
+        renderResult(detected, meaning || spokenText, reply, userSel.value, whisper);
       }catch(e){
         setErr("API error: " + e.message);
         if(running) setTimeout(startRec, 900);
@@ -247,21 +291,21 @@
 
     function renderResult(detected, meaning, reply, userLangCode, whisper){
       document.getElementById("langBadge").textContent = (mode==="auto"?"AUTO: ":"") + String(detected).toUpperCase();
-      document.getElementById("meaning").textContent = meaning;
+      document.getElementById("meaning").textContent = whisper || meaning;
       const replyEl = document.getElementById("reply");
-      if(reply){ replyEl.style.display="block"; replyEl.textContent=`Bolna: "${reply}"`; }
+      if(reply){ replyEl.style.display="block"; replyEl.textContent=`Bolna (${detected}): "${reply}"`; }
       else { replyEl.style.display="none"; }
-      const h = document.getElementById("history");
-      const div = document.createElement("div"); div.className="h-item"; div.textContent=`[${detected}] ${meaning} -> ${reply}`; h.prepend(div);
+
+      saveTurn(detected, meaning, reply);
       lastSpeech = whisper;
-      speak(whisper, userLangCode);
+      if(whisper) speak(whisper, userLangCode);
     }
 
     function speak(text, lang){
       if(rec){ rec.onend=null; try{rec.stop();}catch(_){} }
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = lang; u.rate = 0.96;
+      u.lang = lang; u.rate = 0.98;
       u.onstart = () => { document.getElementById("status").textContent="Earbud mein whisper chal raha hai..."; };
       u.onend = () => {
         document.getElementById("status").textContent = running ? "Listening continuously..." : "Ready";
@@ -270,6 +314,65 @@
       u.onerror = (e) => { setErr("TTS error: " + e.error); };
       window.speechSynthesis.speak(u);
     }
+
+    function saveTurn(detected, meaning, reply){
+      const arr = JSON.parse(localStorage.getItem("li_history") || "[]");
+      arr.unshift({ t: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), d: detected, m: meaning, r: reply });
+      localStorage.setItem("li_history", JSON.stringify(arr.slice(0, 50)));
+      loadHistory();
+    }
+
+    function loadHistory(){
+      const h = document.getElementById("history");
+      h.innerHTML = "";
+      const arr = JSON.parse(localStorage.getItem("li_history") || "[]");
+      arr.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "h-item";
+        div.textContent = `[${item.t} | ${item.d}] ${item.m}${item.r ? " -> " + item.r : ""}`;
+        h.appendChild(div);
+      });
+    }
+
+    function clearHistory(){
+      localStorage.removeItem("li_history");
+      loadHistory();
+    }
+
+    // Watch / Remote Link Hooks (URL command + optional polling endpoint)
+    function setupWatchRemote(){
+      if(syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+      const url = new URLSearchParams(location.search);
+      const cmd = url.get("cmd");
+      if(cmd === "start") setTimeout(startSession, 300);
+      if(cmd === "stop") setTimeout(stopSession, 300);
+
+      const syncUrl = localStorage.getItem("watch_sync_url");
+      if(!syncUrl) return;
+      syncTimer = setInterval(async () => {
+        try {
+          const r = await fetch(syncUrl, { cache: "no-store" });
+          if(!r.ok) return;
+          const j = await r.json();
+          if(j.state === "ON" && !running) startSession();
+          if(j.state === "OFF" && running) stopSession();
+        } catch(_) {}
+      }, 2500);
+    }
+
+    async function pushWatchState(state){
+      const syncUrl = localStorage.getItem("watch_sync_url");
+      if(!syncUrl) return;
+      try {
+        await fetch(syncUrl, {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({ state, updatedAt: Date.now() })
+        });
+      } catch(_) {}
+    }
+
+    window.LiveInterpreterRemote = { start: startSession, stop: stopSession, toggle: toggleSession, status: () => running ? "ON" : "OFF" };
   </script>
 </body>
 </html>
