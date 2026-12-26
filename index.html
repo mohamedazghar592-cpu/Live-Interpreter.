@@ -149,6 +149,18 @@
   <script>
     let mode = "auto", running = false, rec = null, lastSpeech = "", retries = 0, syncTimer = null;
 
+    function getWhisperLabels(langName) {
+      const map = {
+        Arabic:  { say: "يقول", reply: "يمكنك الرد" },
+        Hindi:   { say: "वह कह रहे हैं", reply: "आप कह सकते हैं" },
+        Urdu:    { say: "وہ کہہ رہے ہیں", reply: "آپ کہہ سکتے ہیں" },
+        English: { say: "They say", reply: "You can reply" },
+        Kannada: { say: "ಅವರು ಹೇಳುತ್ತಿದ್ದಾರೆ", reply: "ನೀವು ಹೇಳಬಹುದು" },
+        Tamil:   { say: "அவர்கள் சொல்கிறார்கள்", reply: "நீங்கள் சொல்லலாம்" }
+      };
+      return map[langName] || map.English;
+    }
+
     window.onload = () => {
       document.getElementById("apiKey").value = localStorage.getItem("gemini_key") || "";
       document.getElementById("userCtx").value = localStorage.getItem("gemini_ctx") || "Main Mumbai se aaya hoon.";
@@ -156,6 +168,8 @@
       document.getElementById("autoHintLang").value = localStorage.getItem("auto_hint_lang") || "en-US";
       const savedIncoming = localStorage.getItem("incoming_lang") || "auto";
       document.getElementById("otherLang").value = savedIncoming;
+      const savedUserLang = localStorage.getItem("user_lang");
+      if (savedUserLang) document.getElementById("userLang").value = savedUserLang;
       updateModeUI();
       const isLocal = location.protocol === "file:" || location.protocol === "content:";
       if (isLocal) document.getElementById("envWarn").classList.add("show");
@@ -181,7 +195,7 @@
 
     function updateModeUI(){
       const sel = document.getElementById("otherLang");
-      sel.disabled = false; // Always enabled so incoming language can be selected directly
+      sel.disabled = false;
       const isSpecific = sel.value !== "auto";
       document.getElementById("btnAuto").classList.toggle("active", mode==="auto");
       document.getElementById("btnManual").classList.toggle("active", mode==="manual");
@@ -218,6 +232,10 @@
       mode = (val === "auto") ? "auto" : "manual";
       updateModeUI();
       if(running) restartRec();
+    });
+
+    document.getElementById("userLang").addEventListener("change",(e)=>{
+      localStorage.setItem("user_lang", e.target.value);
     });
 
     function toggleSession(){ running ? stopSession() : startSession(); }
@@ -299,14 +317,15 @@
       const otherSel = document.getElementById("otherLang");
       const isSpecific = otherSel.value !== "auto";
       const lockedLang = isSpecific ? otherSel.options[otherSel.selectedIndex].dataset.name : "AUTO";
+      const labels = getWhisperLabels(userLangName);
 
       document.getElementById("heard").textContent = spokenText;
       document.getElementById("status").textContent = "Gemini processing...";
 
       if(!key){
-        const meaning = "Aap kahan se aaye hain?";
-        const reply = lockedLang === "Arabic" ? "Ana min Mumbai" : lockedLang === "Chinese" ? "Wo lai zi Mengmai" : "Naanu Mumbai inda bandiddini";
-        const whisper = `Woh keh rahe hain: ${meaning}. Aap keh sakte hain: ${reply}.`;
+        const meaning = userLangName === "Arabic" ? "من أين أنت؟" : userLangName === "English" ? "Where are you from?" : "आप कहाँ से आए हैं?";
+        const reply = lockedLang === "Arabic" ? "Ana min Mumbai" : lockedLang === "Chinese" ? "Wo lai zi Mengmai" : lockedLang === "Kannada" ? "Naanu Mumbai inda bandiddini" : "I am from Mumbai.";
+        const whisper = `${labels.say}: ${meaning}. ${labels.reply}: ${reply}.`;
         renderResult(lockedLang === "AUTO" ? "AUTO" : lockedLang, meaning, reply, userSel.value, whisper);
         return;
       }
@@ -319,9 +338,9 @@ User context: "${ctx}"
 
 Rules:
 1. Identify/use the incoming language accurately (if LOCKED, keep it ${lockedLang}).
-2. "meaning_in_user_lang": short accurate translation in ${userLangName} only.
-3. "suggested_reply": short natural business reply in the OTHER person's language (NOT ${userLangName} unless the other person spoke ${userLangName}).
-4. "earbud_whisper": ONLY in ${userLangName}, exact short format: "Woh keh rahe hain: <meaning_in_user_lang>. Aap keh sakte hain: <suggested_reply>."
+2. "meaning_in_user_lang": short accurate translation in ${userLangName} ONLY.
+3. "suggested_reply": short natural business reply in ${lockedLang === "AUTO" ? "the incoming language" : lockedLang}.
+4. "earbud_whisper": MUST be 100% in ${userLangName} ONLY (NO Hindi/Hinglish/other language framing words), exact format: "${labels.say}: <meaning_in_user_lang>. ${labels.reply}: <suggested_reply>."
 
 Return ONLY valid JSON:
 {"detected_language":"","meaning_in_user_lang":"","suggested_reply":"","earbud_whisper":""}`;
@@ -337,7 +356,7 @@ Return ONLY valid JSON:
         const detected = isSpecific ? lockedLang : (parsed.detected_language || "AUTO");
         const meaning = parsed.meaning_in_user_lang || "";
         const reply = parsed.suggested_reply || "";
-        const whisper = parsed.earbud_whisper || (meaning ? `Woh keh rahe hain: ${meaning}${reply ? `. Aap keh sakte hain: ${reply}.` : ""}` : "");
+        const whisper = parsed.earbud_whisper || (meaning ? `${labels.say}: ${meaning}${reply ? `. ${labels.reply}: ${reply}.` : ""}` : "");
         renderResult(detected, meaning || spokenText, reply, userSel.value, whisper);
       }catch(e){
         setErr("API error: " + e.message);
@@ -349,7 +368,7 @@ Return ONLY valid JSON:
       document.getElementById("langBadge").textContent = (mode==="auto"?"AUTO: ":"LOCK: ") + String(detected).toUpperCase();
       document.getElementById("meaning").textContent = whisper || meaning;
       const replyEl = document.getElementById("reply");
-      if(reply){ replyEl.style.display="block"; replyEl.textContent=`Bolna (${detected}): "${reply}"`; }
+      if(reply){ replyEl.style.display="block"; replyEl.textContent=`Reply (${detected}): "${reply}"`; }
       else { replyEl.style.display="none"; }
 
       saveTurn(detected, meaning, reply);
@@ -362,7 +381,7 @@ Return ONLY valid JSON:
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang; u.rate = 0.98;
-      u.onstart = () => { document.getElementById("status").textContent="Earbud mein whisper chal raha hai..."; };
+      u.onstart = () => { document.getElementById("status").textContent="Earbud whisper playing..."; };
       u.onend = () => {
         document.getElementById("status").textContent = running ? "Listening continuously..." : "Ready";
         if(running) setTimeout(startRec, 300);
@@ -423,6 +442,8 @@ Return ONLY valid JSON:
         });
       } catch(_) {}
     }
+
+    window.LiveInterpreterRemote = { start: startSession, stop: stopSession, toggle: toggleSession, status: () => running ? "ON" : "OFF" };
   </script>
 </body>
 </html>
