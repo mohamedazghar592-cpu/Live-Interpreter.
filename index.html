@@ -9,7 +9,7 @@
     :root { --bg:#090d16; --card:#121927; --border:#1e293b; --primary:#3b82f6; --accent:#10b981; --danger:#ef4444; --warn:#f59e0b; --text:#f8fafc; --muted:#94a3b8; }
     *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
     html,body{width:100%;max-width:100vw;overflow-x:hidden;background:var(--bg);color:var(--text);min-height:100dvh}
-    body{display:flex;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 10px max(16px,env(safe-area-inset-bottom))}
+    body{display:flex;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 10px max(20px,env(safe-area-inset-bottom))}
     .app{width:100%;max-width:440px;min-width:0;display:flex;flex-direction:column;gap:10px}
     .header,.card,.hub{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;width:100%;min-width:0}
     .header{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -17,6 +17,13 @@
     .badge{font-size:10px;padding:3px 7px;border-radius:999px;background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
     .header-actions{display:flex;gap:6px;align-items:center}
     .btn-sm{background:#1e293b;color:var(--text);border:1px solid #334155;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer}
+    .dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .dash-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+    .dash-card.active{border-color:var(--primary);background:rgba(59,130,246,.14)}
+    .dash-title{font-size:13px;font-weight:700;color:var(--text)}
+    .dash-sub{font-size:11px;color:var(--muted);line-height:1.35}
+    .view{display:none;flex-direction:column;gap:10px}
+    .view.active{display:flex}
     .warn{display:none;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:#fcd34d;border-radius:12px;padding:10px;font-size:12px;line-height:1.4}
     .warn.show{display:block}
     .drawer{display:none;flex-direction:column;gap:8px}.drawer.open{display:flex}
@@ -27,7 +34,7 @@
     .mode-btn{padding:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer}
     .mode-btn.active{background:rgba(59,130,246,.22);color:#93c5fd;border-color:var(--primary)}
     label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
-    select{width:100%;background:#090d16;color:var(--text);border:1px solid var(--border);padding:8px;border-radius:8px;font-size:13px}
+    select,input[type="text"]{width:100%;background:#090d16;color:var(--text);border:1px solid var(--border);padding:8px 10px;border-radius:8px;font-size:13px}
     .hub{background:radial-gradient(circle at center,#162238 0%,#0d1320 100%);border-radius:22px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
     .pulse{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid var(--primary);background:rgba(59,130,246,.15);cursor:pointer;user-select:none}
     .pulse.on{border-color:var(--accent);background:rgba(16,185,129,.22);animation:pulse 1.5s infinite}
@@ -46,6 +53,34 @@
     .history-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
     .history{max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:12px}
     .h-item{background:#090d16;border:1px solid var(--border);border-radius:10px;padding:8px;color:#cbd5e1;line-height:1.4}
+
+    .cb-controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
+    .cb-btn{padding:10px 8px;border-radius:12px;border:none;font-weight:700;font-size:12px;cursor:pointer;color:#fff;background:var(--primary)}
+    .cb-btn.start{background:var(--accent);color:#042f2e}
+    .cb-btn.pause{background:var(--warn);color:#1f1300}
+    .cb-btn.end{background:var(--danger)}
+    .cb-btn:disabled{opacity:.4;cursor:not-allowed}
+    .cb-check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:8px}
+    .cb-turns{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    .cb-turn{background:#090d16;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:9px;font-size:12px;line-height:1.4;word-break:break-word}
+    .cb-meta{font-size:10px;color:var(--muted);margin-bottom:3px}
+    .cb-orig{color:#cbd5e1;margin-bottom:3px}
+    .cb-easy{color:#6ee7b7;font-weight:600}
+    .cb-deep{margin-top:5px;padding:7px;border-radius:8px;background:rgba(59,130,246,.12);border-left:2px solid var(--primary);color:#bfdbfe;font-size:11px}
+    .cb-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+    .cb-summary{background:#090d16;border:1px solid var(--border);border-radius:10px;padding:10px;font-size:12px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap;margin-top:8px;display:none}
+    .cb-summary.show{display:block}
+    .cb-list{max-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+    .cb-item{background:#090d16;border:1px solid var(--border);border-radius:10px;padding:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
+    .cb-item-title{font-size:13px;font-weight:600;color:var(--text)}
+    .cb-item-sub{font-size:11px;color:var(--muted)}
+    .cb-source-box{margin-top:8px}
+    .cb-source-box textarea{width:100%;min-height:70px;background:#090d16;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px;resize:vertical;line-height:1.4}
+    .cb-prompt-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+    .cb-speakers{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+    .cb-spk-btn{padding:7px 4px;border-radius:9px;border:1px solid #334155;background:#090d16;color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer}
+    .cb-spk-btn.active{background:rgba(16,185,129,.22);border-color:var(--accent);color:#6ee7b7}
+    .cb-spk-tag{display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(59,130,246,.22);color:#93c5fd;font-size:10px;font-weight:700;margin-right:4px}
   </style>
 </head>
 <body>
@@ -55,6 +90,17 @@
       <div class="header-actions">
         <button class="btn-sm" onclick="toggleDrawer()">Settings</button>
       </div>
+    </div>
+
+    <div class="dash-grid">
+      <button class="dash-card active" id="dashLive" onclick="switchAppView('live')">
+        <div class="dash-title">Live Interpreter</div>
+        <div class="dash-sub">Meeting whisper, auto-pause &amp; watch link</div>
+      </button>
+      <button class="dash-card" id="dashBackup" onclick="switchAppView('backup')">
+        <div class="dash-title">Conversation Backup</div>
+        <div class="dash-sub">Class &amp; meeting log, source compare &amp; voice recap</div>
+      </button>
     </div>
 
     <div class="warn" id="envWarn">
@@ -79,79 +125,184 @@
       <button class="btn-primary" onclick="saveConfig()">Save Settings</button>
     </div>
 
-    <div class="card">
-      <div class="mode-row">
-        <button class="mode-btn active" id="btnAuto" onclick="setMode('auto')">Auto Detect</button>
-        <button class="mode-btn" id="btnManual" onclick="setMode('manual')">Manual Lock</button>
-      </div>
-      <div class="lang-grid">
-        <div>
-          <label>Incoming Language (Saamne Wala)</label>
-          <select id="otherLang">
-            <option value="auto" data-name="Auto Detect" selected>Auto Detect</option>
-            <option value="en-US" data-name="English">English</option>
-            <option value="ar-SA" data-name="Arabic">Arabic</option>
-            <option value="zh-CN" data-name="Chinese">Chinese</option>
-            <option value="kn-IN" data-name="Kannada">Kannada</option>
-            <option value="hi-IN" data-name="Hindi">Hindi</option>
-            <option value="ur-PK" data-name="Urdu">Urdu</option>
-            <option value="ta-IN" data-name="Tamil">Tamil</option>
-            <option value="te-IN" data-name="Telugu">Telugu</option>
-            <option value="ml-IN" data-name="Malayalam">Malayalam</option>
-            <option value="es-ES" data-name="Spanish">Spanish</option>
-            <option value="fr-FR" data-name="French">French</option>
-            <option value="de-DE" data-name="German">German</option>
-            <option value="ja-JP" data-name="Japanese">Japanese</option>
-            <option value="ko-KR" data-name="Korean">Korean</option>
-            <option value="tr-TR" data-name="Turkish">Turkish</option>
-            <option value="ru-RU" data-name="Russian">Russian</option>
-          </select>
+    <div class="view active" id="viewLive">
+      <div class="card">
+        <div class="mode-row">
+          <button class="mode-btn active" id="btnAuto" onclick="setMode('auto')">Auto Detect</button>
+          <button class="mode-btn" id="btnManual" onclick="setMode('manual')">Manual Lock</button>
         </div>
-        <div>
-          <label>Aapki Bhasha</label>
-          <select id="userLang">
-            <option value="hi-IN" data-name="Hindi" selected>Hindi</option>
-            <option value="en-US" data-name="English">English</option>
-            <option value="ur-PK" data-name="Urdu">Urdu</option>
-            <option value="ar-SA" data-name="Arabic">Arabic</option>
-            <option value="kn-IN" data-name="Kannada">Kannada</option>
-            <option value="ta-IN" data-name="Tamil">Tamil</option>
-          </select>
+        <div class="lang-grid">
+          <div>
+            <label>Incoming Language (Saamne Wala)</label>
+            <select id="otherLang">
+              <option value="auto" data-name="Auto Detect" selected>Auto Detect</option>
+              <option value="en-US" data-name="English">English</option>
+              <option value="ar-SA" data-name="Arabic">Arabic</option>
+              <option value="zh-CN" data-name="Chinese">Chinese</option>
+              <option value="kn-IN" data-name="Kannada">Kannada</option>
+              <option value="hi-IN" data-name="Hindi">Hindi</option>
+              <option value="ur-PK" data-name="Urdu">Urdu</option>
+              <option value="ta-IN" data-name="Tamil">Tamil</option>
+              <option value="te-IN" data-name="Telugu">Telugu</option>
+              <option value="ml-IN" data-name="Malayalam">Malayalam</option>
+              <option value="es-ES" data-name="Spanish">Spanish</option>
+              <option value="fr-FR" data-name="French">French</option>
+              <option value="de-DE" data-name="German">German</option>
+              <option value="ja-JP" data-name="Japanese">Japanese</option>
+              <option value="ko-KR" data-name="Korean">Korean</option>
+              <option value="tr-TR" data-name="Turkish">Turkish</option>
+              <option value="ru-RU" data-name="Russian">Russian</option>
+            </select>
+          </div>
+          <div>
+            <label>Aapki Bhasha</label>
+            <select id="userLang">
+              <option value="hi-IN" data-name="Hindi" selected>Hindi</option>
+              <option value="en-US" data-name="English">English</option>
+              <option value="ur-PK" data-name="Urdu">Urdu</option>
+              <option value="ar-SA" data-name="Arabic">Arabic</option>
+              <option value="kn-IN" data-name="Kannada">Kannada</option>
+              <option value="ta-IN" data-name="Tamil">Tamil</option>
+            </select>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="hub">
-      <div class="pulse" id="pulse" onclick="toggleSession()">START</div>
-      <div class="status" id="status">Bluetooth earbud connect karein aur Start dabayein</div>
-      <div class="err" id="errBox"></div>
-      <button class="main-btn" id="mainBtn" onclick="toggleSession()">Start Live Interpreter</button>
-    </div>
+      <div class="hub">
+        <div class="pulse" id="pulse" onclick="toggleSession()">START</div>
+        <div class="status" id="status">Bluetooth earbud connect karein aur Start dabayein</div>
+        <div class="err" id="errBox"></div>
+        <button class="main-btn" id="mainBtn" onclick="toggleSession()">Start Live Interpreter</button>
+      </div>
 
-    <div class="card">
-      <div class="msg"><label>Saamne Wale Ne Kaha</label><div id="heard">-</div></div>
-      <div class="msg coach"><label>Earbud Whisper</label><div id="meaning">Waiting for voice...</div><div class="reply" id="reply"></div></div>
-      <div class="chips">
-        <button class="chip" onclick="quickLock('kn-IN','Kannada')">Kannada</button>
-        <button class="chip" onclick="quickLock('ar-SA','Arabic')">Arabic</button>
-        <button class="chip" onclick="quickLock('zh-CN','Chinese')">Chinese</button>
-        <button class="chip" onclick="replayLast()">Replay</button>
+      <div class="card">
+        <div class="msg"><label>Saamne Wale Ne Kaha</label><div id="heard">-</div></div>
+        <div class="msg coach"><label>Earbud Whisper</label><div id="meaning">Waiting for voice...</div><div class="reply" id="reply"></div></div>
+        <div class="chips">
+          <button class="chip" onclick="quickLock('kn-IN','Kannada')">Kannada</button>
+          <button class="chip" onclick="quickLock('ar-SA','Arabic')">Arabic</button>
+          <button class="chip" onclick="quickLock('zh-CN','Chinese')">Chinese</button>
+          <button class="chip" onclick="replayLast()">Replay</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="history-head">
+          <label style="margin:0">Recent Turns (Saved)</label>
+          <button class="btn-sm" style="padding:3px 8px;font-size:10px" onclick="clearHistory()">Clear</button>
+        </div>
+        <div class="history" id="history"></div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="history-head">
-        <label style="margin:0">Recent Turns (Saved)</label>
-        <button class="btn-sm" style="padding:3px 8px;font-size:10px" onclick="clearHistory()">Clear</button>
+    <div class="view" id="viewBackup">
+      <div class="card">
+        <div class="lang-grid" style="margin-bottom:8px">
+          <div>
+            <label>Backup Type</label>
+            <select id="cbType" onchange="cbUpdateSubjects()">
+              <option value="Class Teaching" selected>Class Teaching</option>
+              <option value="Meeting Backup">Meeting Backup</option>
+            </select>
+          </div>
+          <div>
+            <label>Subject / Topic</label>
+            <select id="cbSubject"></select>
+          </div>
+        </div>
+        <div class="lang-grid">
+          <div>
+            <label>Teacher / Speaker Lang</label>
+            <select id="cbSrcLang">
+              <option value="en-US" data-name="English" selected>English</option>
+              <option value="hi-IN" data-name="Hindi">Hindi</option>
+              <option value="ur-PK" data-name="Urdu">Urdu</option>
+              <option value="ar-SA" data-name="Arabic">Arabic</option>
+              <option value="kn-IN" data-name="Kannada">Kannada</option>
+            </select>
+          </div>
+          <div>
+            <label>Easy Language (Review)</label>
+            <select id="cbEasyLang">
+              <option value="hi-IN" data-name="Hindi" selected>Hindi</option>
+              <option value="en-US" data-name="English">English</option>
+              <option value="ur-PK" data-name="Urdu">Urdu</option>
+              <option value="ar-SA" data-name="Arabic">Arabic</option>
+              <option value="kn-IN" data-name="Kannada">Kannada</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cb-prompt-row">
+          <button class="btn-sm" onclick="cbAskAI('gemini')">Ask Prompt: Gemini</button>
+          <button class="btn-sm" onclick="cbAskAI('chatgpt')">Ask Prompt: ChatGPT</button>
+        </div>
+
+        <div id="cbPromptPreview" style="display:none;margin-top:8px;background:#090d16;border:1px solid #334155;border-radius:10px;padding:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <label style="margin:0;color:#6ee7b7;">Copied! Paste in Gemini/ChatGPT:</label>
+            <button class="btn-sm" style="padding:3px 8px;font-size:10px" onclick="cbCopyAgain()">Copy Again</button>
+          </div>
+          <textarea id="cbPromptText" readonly style="width:100%;min-height:60px;background:transparent;color:#cbd5e1;border:none;font-size:11px;resize:none;"></textarea>
+        </div>
+
+        <div class="cb-source-box">
+          <label>Add Your Source (Meeting Purpose / Key Points)</label>
+          <textarea id="cbSource" placeholder="Gemini/ChatGPT se pooch kar apne main points yahan paste karein..."></textarea>
+        </div>
+
+        <label class="cb-check">
+          <input type="checkbox" id="cbDeepToggle" />
+          <span>Add High-Level / University Explanation (separate box)</span>
+        </label>
+
+        <label style="margin-top:8px">Active Speaker (1-Tap Change)</label>
+        <div class="cb-speakers" id="cbSpeakers">
+          <button class="cb-spk-btn active" data-spk="Me" onclick="cbSetSpeaker('Me')">Me</button>
+          <button class="cb-spk-btn" data-spk="Person 2" onclick="cbSetSpeaker('Person 2')">Person 2</button>
+          <button class="cb-spk-btn" data-spk="Person 3" onclick="cbSetSpeaker('Person 3')">Person 3</button>
+          <button class="cb-spk-btn" data-spk="Person 4" onclick="cbSetSpeaker('Person 4')">Person 4</button>
+        </div>
+
+        <div class="cb-controls">
+          <button class="cb-btn start" id="cbStartBtn" onclick="cbStartOrContinue()">Start</button>
+          <button class="cb-btn pause" id="cbPauseBtn" onclick="cbPause()" disabled>Pause</button>
+          <button class="cb-btn end" id="cbEndBtn" onclick="cbEndAndSave()" disabled>End &amp; Save</button>
+        </div>
+        <div class="status" id="cbStatus">Subject set karein aur Start dabayein</div>
+        <div class="err" id="cbErr"></div>
       </div>
-      <div class="history" id="history"></div>
+
+      <div class="card">
+        <div class="history-head">
+          <label style="margin:0" id="cbActiveLabel">Session Conversation</label>
+          <button class="btn-sm" onclick="cbStopTTS()">Stop Voice</button>
+        </div>
+        <div class="cb-turns" id="cbTurns"></div>
+        <div class="cb-actions">
+          <button class="btn-sm" onclick="cbSaveSummary()">Save Summary</button>
+          <button class="btn-sm" onclick="cbListenSummary()">Listen Summary</button>
+          <button class="btn-sm" onclick="cbListenFull()">Listen Full Chat</button>
+        </div>
+        <div class="cb-summary" id="cbSummaryBox"></div>
+      </div>
+
+      <div class="card">
+        <div class="history-head">
+          <label style="margin:0">Saved Classes &amp; Meetings</label>
+          <button class="btn-sm" onclick="cbClearAll()">Clear All</button>
+        </div>
+        <div class="cb-list" id="cbList"></div>
+      </div>
     </div>
   </div>
 
   <script>
+    let activeView = "live";
     let mode = "auto", running = false, rec = null, lastSpeech = "", retries = 0, syncTimer = null;
-    let sessionState = "IDLE"; // IDLE | LISTENING | PROCESSING_SPEAKING | PAUSED
-    let pauseRequestedDuringSpeech = false;
+    let sessionState = "IDLE", pauseRequestedDuringSpeech = false;
+    let cbState = "IDLE", cbRec = null, cbRetries = 0, cbSession = null;
+    let lastGeneratedPrompt = "";
 
     function getWhisperLabels(langName) {
       const map = {
@@ -165,6 +316,26 @@
       return map[langName] || map.English;
     }
 
+    function switchAppView(nextView){
+      activeView = nextView;
+      if(nextView === "live"){
+        if(typeof cbPause === "function") cbPause();
+      } else {
+        if(sessionState === "LISTENING") stopSession();
+        if(window.speechSynthesis) window.speechSynthesis.cancel();
+      }
+      document.getElementById("dashLive").classList.toggle("active", nextView === "live");
+      document.getElementById("dashBackup").classList.toggle("active", nextView === "backup");
+      document.getElementById("viewLive").classList.toggle("active", nextView === "live");
+      document.getElementById("viewBackup").classList.toggle("active", nextView === "backup");
+      if(nextView === "backup"){
+        document.getElementById("langBadge").textContent = "BACKUP";
+        cbRenderList();
+      } else {
+        updateModeUI();
+      }
+    }
+
     function syncHubUI() {
       const pulse = document.getElementById("pulse");
       const btn = document.getElementById("mainBtn");
@@ -172,43 +343,17 @@
       btn.classList.remove("on", "busy");
 
       if (sessionState === "LISTENING") {
-        pulse.classList.add("on");
-        pulse.textContent = "PAUSE";
-        btn.classList.add("on");
-        btn.textContent = "Pause Live Interpreter";
+        pulse.classList.add("on"); pulse.textContent = "PAUSE";
+        btn.classList.add("on"); btn.textContent = "Pause Live Interpreter";
       } else if (sessionState === "PROCESSING_SPEAKING") {
-        pulse.classList.add("busy");
-        pulse.textContent = pauseRequestedDuringSpeech ? "WAIT" : "AI";
-        btn.classList.add("busy");
-        btn.textContent = pauseRequestedDuringSpeech ? "Finishing Whisper..." : "Pause After Whisper";
+        pulse.classList.add("busy"); pulse.textContent = pauseRequestedDuringSpeech ? "WAIT" : "AI";
+        btn.classList.add("busy"); btn.textContent = pauseRequestedDuringSpeech ? "Finishing Whisper..." : "Pause After Whisper";
       } else if (sessionState === "PAUSED") {
-        pulse.textContent = "START";
-        btn.textContent = "Resume Live Interpreter";
+        pulse.textContent = "START"; btn.textContent = "Resume Live Interpreter";
       } else {
-        pulse.textContent = "START";
-        btn.textContent = "Start Live Interpreter";
+        pulse.textContent = "START"; btn.textContent = "Start Live Interpreter";
       }
     }
-
-    window.onload = () => {
-      document.getElementById("apiKey").value = localStorage.getItem("gemini_key") || "";
-      document.getElementById("userCtx").value = localStorage.getItem("gemini_ctx") || "Main Mumbai se aaya hoon.";
-      document.getElementById("syncUrl").value = localStorage.getItem("watch_sync_url") || "";
-      document.getElementById("autoHintLang").value = localStorage.getItem("auto_hint_lang") || "en-US";
-      const savedIncoming = localStorage.getItem("incoming_lang") || "auto";
-      document.getElementById("otherLang").value = savedIncoming;
-      const savedUserLang = localStorage.getItem("user_lang");
-      if (savedUserLang) document.getElementById("userLang").value = savedUserLang;
-      updateModeUI();
-      syncHubUI();
-      const isLocal = location.protocol === "file:" || location.protocol === "content:";
-      if (isLocal) document.getElementById("envWarn").classList.add("show");
-      if (!localStorage.getItem("gemini_key")) {
-        document.getElementById("errBox").textContent = "Tip: Live AI ke liye Settings mein API Key save karein.";
-      }
-      loadHistory();
-      setupWatchRemote();
-    };
 
     function setErr(msg){ document.getElementById("errBox").textContent = msg || ""; }
     function toggleDrawer(){ document.getElementById("drawer").classList.toggle("open"); }
@@ -219,11 +364,12 @@
       localStorage.setItem("auto_hint_lang", document.getElementById("autoHintLang").value);
       document.getElementById("drawer").classList.remove("open");
       setErr("Settings saved.");
-      if (sessionState === "LISTENING") restartRec();
+      if (sessionState === "LISTENING" && activeView === "live") restartRec();
       setupWatchRemote();
     }
 
     function updateModeUI(){
+      if (activeView === "backup") return;
       const sel = document.getElementById("otherLang");
       sel.disabled = false;
       const isSpecific = sel.value !== "auto";
@@ -269,18 +415,15 @@
     });
 
     function toggleSession(){
-      if (sessionState === "LISTENING") {
-        stopSession();
-      } else if (sessionState === "PROCESSING_SPEAKING" || window.speechSynthesis.speaking) {
-        pauseRequestedDuringSpeech = true;
-        syncHubUI();
+      if (sessionState === "LISTENING") stopSession();
+      else if (sessionState === "PROCESSING_SPEAKING" || window.speechSynthesis.speaking) {
+        pauseRequestedDuringSpeech = true; syncHubUI();
         document.getElementById("status").textContent = "Whisper complete hone ke baad pause hoga...";
-      } else {
-        startSession();
-      }
+      } else startSession();
     }
 
     async function startSession(){
+      if (activeView !== "live") switchAppView("live");
       if (sessionState === "LISTENING" || sessionState === "PROCESSING_SPEAKING") return;
       setErr("");
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -289,15 +432,9 @@
         try{
           const stream = await navigator.mediaDevices.getUserMedia({audio:true});
           stream.getTracks().forEach(t=>t.stop());
-        }catch(e){
-          setErr("Mic permission block hai (" + e.name + "). HTTPS/Vercel + Chrome mein Allow karein.");
-          return;
-        }
+        }catch(e){ setErr("Mic permission block hai (" + e.name + ")."); return; }
       }
-      running = true;
-      pauseRequestedDuringSpeech = false;
-      sessionState = "LISTENING";
-      retries = 0;
+      running = true; pauseRequestedDuringSpeech = false; sessionState = "LISTENING"; retries = 0;
       syncHubUI();
       document.getElementById("status").textContent = "Listening continuously...";
       pushWatchState("ON");
@@ -306,47 +443,38 @@
 
     function stopSession(){
       if (sessionState === "PROCESSING_SPEAKING" || window.speechSynthesis.speaking) {
-        pauseRequestedDuringSpeech = true;
-        syncHubUI();
+        pauseRequestedDuringSpeech = true; syncHubUI();
         document.getElementById("status").textContent = "Whisper complete hone ke baad pause hoga...";
         return;
       }
-      running = false;
-      pauseRequestedDuringSpeech = false;
-      sessionState = "PAUSED";
+      running = false; pauseRequestedDuringSpeech = false; sessionState = "PAUSED";
       if(rec){ rec.onend=null; try{rec.stop();}catch(_){} }
       syncHubUI();
-      document.getElementById("status").textContent = "Paused (apna reply dein) — Resume ke liye Start dabayein";
+      document.getElementById("status").textContent = "Paused — Resume ke liye Start dabayein";
       pushWatchState("OFF");
     }
 
     function finalizePauseAfterSpeech() {
-      running = false;
-      pauseRequestedDuringSpeech = false;
-      sessionState = "PAUSED";
+      running = false; pauseRequestedDuringSpeech = false; sessionState = "PAUSED";
       syncHubUI();
-      document.getElementById("status").textContent = "Whisper complete — Paused (apna reply dein)";
+      document.getElementById("status").textContent = "Whisper complete — Paused";
       pushWatchState("OFF");
     }
 
     function startRec(){
-      if(!running || sessionState !== "LISTENING") return;
+      if(!running || sessionState !== "LISTENING" || activeView !== "live") return;
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       rec = new SR();
       const otherVal = document.getElementById("otherLang").value;
       const hint = localStorage.getItem("auto_hint_lang") || document.getElementById("autoHintLang").value || "en-US";
       rec.lang = (otherVal === "auto") ? hint : otherVal;
-      rec.continuous = false;
-      rec.interimResults = false;
+      rec.continuous = false; rec.interimResults = false;
 
       rec.onresult = async (ev) => {
         retries = 0;
         const text = ev.results[0][0].transcript.trim();
         if(!text) return;
-
-        // Sawal pick-up hote hi incoming mic pause; AI apna jawab complete karega
-        running = false;
-        sessionState = "PROCESSING_SPEAKING";
+        running = false; sessionState = "PROCESSING_SPEAKING";
         if(rec){ rec.onend=null; try{rec.stop();}catch(_){} }
         syncHubUI();
         document.getElementById("status").textContent = "Sawal pick ho gaya — mic paused, AI jawab de raha hai...";
@@ -355,33 +483,18 @@
       rec.onerror = (e) => {
         if (sessionState !== "LISTENING") return;
         setErr("Mic/Speech error: " + e.error);
-        if(e.error === "not-allowed" || e.error === "service-not-allowed") {
-          running = false;
-          sessionState = "PAUSED";
-          syncHubUI();
-          pushWatchState("OFF");
-        }
+        if(e.error === "not-allowed" || e.error === "service-not-allowed") { running = false; sessionState = "PAUSED"; syncHubUI(); pushWatchState("OFF"); }
       };
       rec.onend = () => {
         if(!running || sessionState !== "LISTENING" || window.speechSynthesis.speaking) return;
         retries++;
-        if(retries > 15){
-          running = false;
-          sessionState = "PAUSED";
-          syncHubUI();
-          setErr("Mic baar-baar band ho raha hai. Chrome/HTTPS check karein.");
-          return;
-        }
+        if(retries > 15){ running = false; sessionState = "PAUSED"; syncHubUI(); setErr("Mic baar-baar band ho raha hai."); return; }
         setTimeout(startRec, 400);
       };
       try{ rec.start(); }catch(e){ setErr("Start error: " + e.message); }
     }
 
-    function restartRec(){
-      if(rec){ rec.onend=null; try{rec.stop();}catch(_){} }
-      if(sessionState === "LISTENING") setTimeout(startRec, 250);
-    }
-
+    function restartRec(){ if(rec){ rec.onend=null; try{rec.stop();}catch(_){} } if(sessionState === "LISTENING") setTimeout(startRec, 250); }
     function replayLast(){ if(lastSpeech) speak(lastSpeech, document.getElementById("userLang").value, { autoPauseAfter: false }); }
 
     async function handleInput(spokenText){
@@ -400,9 +513,8 @@
 
       if(!key){
         const meaning = userLangName === "Arabic" ? "من أين أنت؟" : userLangName === "English" ? "Where are you from?" : "आप कहाँ से आए हैं?";
-        const reply = lockedLang === "Arabic" ? "Ana min Mumbai" : lockedLang === "Chinese" ? "Wo lai zi Mengmai" : lockedLang === "Kannada" ? "Naanu Mumbai inda bandiddini" : "I am from Mumbai.";
-        const whisper = `${labels.say}: ${meaning}. ${labels.reply}: ${reply}.`;
-        renderResult(lockedLang === "AUTO" ? "AUTO" : lockedLang, meaning, reply, userSel.value, whisper, true);
+        const reply = lockedLang === "Arabic" ? "Ana min Mumbai" : "I am from Mumbai.";
+        renderResult(lockedLang === "AUTO" ? "AUTO" : lockedLang, meaning, reply, userSel.value, `${labels.say}: ${meaning}. ${labels.reply}: ${reply}.`, true);
         return;
       }
 
@@ -416,7 +528,7 @@ Rules:
 1. Identify/use the incoming language accurately (if LOCKED, keep it ${lockedLang}).
 2. "meaning_in_user_lang": short accurate translation in ${userLangName} ONLY.
 3. "suggested_reply": short natural business reply in ${lockedLang === "AUTO" ? "the incoming language" : lockedLang}.
-4. "earbud_whisper": MUST be 100% in ${userLangName} ONLY (NO Hindi/Hinglish/other language framing words), exact format: "${labels.say}: <meaning_in_user_lang>. ${labels.reply}: <suggested_reply>."
+4. "earbud_whisper": MUST be 100% in ${userLangName} ONLY, exact format: "${labels.say}: <meaning_in_user_lang>. ${labels.reply}: <suggested_reply>."
 
 Return ONLY valid JSON:
 {"detected_language":"","meaning_in_user_lang":"","suggested_reply":"","earbud_whisper":""}`;
@@ -434,10 +546,7 @@ Return ONLY valid JSON:
         const reply = parsed.suggested_reply || "";
         const whisper = parsed.earbud_whisper || (meaning ? `${labels.say}: ${meaning}${reply ? `. ${labels.reply}: ${reply}.` : ""}` : "");
         renderResult(detected, meaning || spokenText, reply, userSel.value, whisper, true);
-      }catch(e){
-        setErr("API error: " + e.message);
-        finalizePauseAfterSpeech();
-      }
+      }catch(e){ setErr("API error: " + e.message); finalizePauseAfterSpeech(); }
     }
 
     function renderResult(detected, meaning, reply, userLangCode, whisper, autoPauseAfter = true){
@@ -446,7 +555,6 @@ Return ONLY valid JSON:
       const replyEl = document.getElementById("reply");
       if(reply){ replyEl.style.display="block"; replyEl.textContent=`Reply (${detected}): "${reply}"`; }
       else { replyEl.style.display="none"; }
-
       saveTurn(detected, meaning, reply);
       lastSpeech = whisper;
       if(whisper) speak(whisper, userLangCode, { autoPauseAfter });
@@ -458,22 +566,8 @@ Return ONLY valid JSON:
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang; u.rate = 0.98;
-      u.onstart = () => {
-        document.getElementById("status").textContent = pauseRequestedDuringSpeech
-          ? "Whisper chal raha hai — khatam hote hi pause hoga..."
-          : "Earbud whisper playing (mic paused)...";
-      };
-      u.onend = () => {
-        if (opts.autoPauseAfter || pauseRequestedDuringSpeech) {
-          finalizePauseAfterSpeech();
-        } else {
-          document.getElementById("status").textContent = sessionState === "LISTENING" ? "Listening continuously..." : "Ready";
-        }
-      };
-      u.onerror = (e) => {
-        setErr("TTS error: " + e.error);
-        if (opts.autoPauseAfter || pauseRequestedDuringSpeech) finalizePauseAfterSpeech();
-      };
+      u.onend = () => { if (opts.autoPauseAfter || pauseRequestedDuringSpeech) finalizePauseAfterSpeech(); };
+      u.onerror = () => { if (opts.autoPauseAfter || pauseRequestedDuringSpeech) finalizePauseAfterSpeech(); };
       window.speechSynthesis.speak(u);
     }
 
@@ -485,12 +579,9 @@ Return ONLY valid JSON:
     }
 
     function loadHistory(){
-      const h = document.getElementById("history");
-      h.innerHTML = "";
-      const arr = JSON.parse(localStorage.getItem("li_history") || "[]");
-      arr.forEach(item => {
-        const div = document.createElement("div");
-        div.className = "h-item";
+      const h = document.getElementById("history"); h.innerHTML = "";
+      JSON.parse(localStorage.getItem("li_history") || "[]").forEach(item => {
+        const div = document.createElement("div"); div.className = "h-item";
         div.textContent = `[${item.t} | ${item.d}] ${item.m}${item.r ? " -> " + item.r : ""}`;
         h.appendChild(div);
       });
@@ -498,12 +589,38 @@ Return ONLY valid JSON:
 
     function clearHistory(){ localStorage.removeItem("li_history"); loadHistory(); }
 
+    /* Smartwatch Remote Control (Start / Pause / Play / Stop / Toggle) */
+    function remoteStartOrPlay() {
+      if (activeView === "backup") cbStartOrContinue();
+      else startSession();
+    }
+
+    function remotePause() {
+      if (activeView === "backup") cbPause();
+      else stopSession();
+    }
+
+    function remoteStop() {
+      if (activeView === "backup") cbEndAndSave();
+      else stopSession();
+    }
+
+    function remoteToggle() {
+      if (activeView === "backup") {
+        if (cbState === "RECORDING") cbPause();
+        else cbStartOrContinue();
+      } else {
+        toggleSession();
+      }
+    }
+
     function setupWatchRemote(){
       if(syncTimer) { clearInterval(syncTimer); syncTimer = null; }
-      const url = new URLSearchParams(location.search);
-      const cmd = url.get("cmd");
-      if(cmd === "start") setTimeout(startSession, 300);
-      if(cmd === "stop") setTimeout(stopSession, 300);
+      const cmd = (new URLSearchParams(location.search).get("cmd") || "").toLowerCase();
+      if(cmd === "start" || cmd === "play") setTimeout(remoteStartOrPlay, 300);
+      if(cmd === "pause") setTimeout(remotePause, 300);
+      if(cmd === "stop") setTimeout(remoteStop, 300);
+      if(cmd === "toggle") setTimeout(remoteToggle, 300);
 
       const syncUrl = localStorage.getItem("watch_sync_url");
       if(!syncUrl) return;
@@ -512,9 +629,17 @@ Return ONLY valid JSON:
           const r = await fetch(syncUrl, { cache: "no-store" });
           if(!r.ok) return;
           const j = await r.json();
-          if(j.state === "ON" && sessionState === "PAUSED" || (j.state === "ON" && sessionState === "IDLE")) startSession();
-          if(j.state === "OFF" && sessionState === "LISTENING") stopSession();
-          if(j.state === "OFF" && sessionState === "PROCESSING_SPEAKING") pauseRequestedDuringSpeech = true;
+          const st = String(j.state || j.cmd || "").toUpperCase();
+
+          if (activeView === "backup") {
+            if ((st === "ON" || st === "START" || st === "PLAY") && cbState !== "RECORDING") cbStartOrContinue();
+            if ((st === "OFF" || st === "PAUSE") && cbState === "RECORDING") cbPause();
+            if (st === "STOP" && cbSession) cbEndAndSave();
+          } else {
+            if ((st === "ON" || st === "START" || st === "PLAY") && (sessionState === "PAUSED" || sessionState === "IDLE")) startSession();
+            if ((st === "OFF" || st === "PAUSE" || st === "STOP") && sessionState === "LISTENING") stopSession();
+            if ((st === "OFF" || st === "PAUSE" || st === "STOP") && sessionState === "PROCESSING_SPEAKING") pauseRequestedDuringSpeech = true;
+          }
         } catch(_) {}
       }, 2500);
     }
@@ -522,21 +647,302 @@ Return ONLY valid JSON:
     async function pushWatchState(state){
       const syncUrl = localStorage.getItem("watch_sync_url");
       if(!syncUrl) return;
-      try {
-        await fetch(syncUrl, {
-          method: "POST",
-          headers: {"Content-Type":"application/json"},
-          body: JSON.stringify({ state, updatedAt: Date.now() })
-        });
-      } catch(_) {}
+      try { await fetch(syncUrl, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ state, view:activeView, updatedAt:Date.now() }) }); } catch(_) {}
     }
 
+    /* Conversation Backup Module */
+    let cbSpeaker = "Me";
+    const CB_SUBJECTS = {
+      "Class Teaching": ["Biology", "English", "Hindi", "Physics", "Chemistry", "Math", "History"],
+      "Meeting Backup": ["Co-Founder Meeting", "Client Pitch", "Team Sync", "Investor Call", "Project Review"]
+    };
+
+    function cbUpdateSubjects(selectedVal) {
+      const type = document.getElementById("cbType").value;
+      const sel = document.getElementById("cbSubject");
+      const list = CB_SUBJECTS[type] || CB_SUBJECTS["Class Teaching"];
+      sel.innerHTML = list.map(s => `<option value="${s}">${s}</option>`).join("");
+      if (selectedVal && list.includes(selectedVal)) sel.value = selectedVal;
+    }
+
+    function cbSetSpeaker(name) {
+      cbSpeaker = name;
+      document.querySelectorAll(".cb-spk-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.spk === name);
+      });
+    }
+
+    function cbBuildPrompt() {
+      const type = document.getElementById("cbType").value;
+      const subject = document.getElementById("cbSubject").value;
+      const srcSel = document.getElementById("cbSrcLang");
+      const easySel = document.getElementById("cbEasyLang");
+      const srcName = srcSel.options[srcSel.selectedIndex].dataset.name;
+      const easyName = easySel.options[easySel.selectedIndex].dataset.name;
+      const currentDraft = document.getElementById("cbSource").value.trim();
+
+      return [
+        `You are helping me inside my app **Live Interpreter** (Conversation Backup mode).`,
+        ``,
+        `MY SELECTED SETTINGS:`,
+        `- Backup Type: ${type}`,
+        `- Subject / Topic: ${subject}`,
+        `- Speaker Language: ${srcName}`,
+        `- My Easy Review Language: ${easyName}`,
+        currentDraft ? `- My Current Notes: ${currentDraft}` : `- My Current Notes: (Empty)`,
+        ``,
+        `HOW LIVE INTERPRETER WORKS:`,
+        `1. I record real classes/meetings with speaker tags ([Me], [Person 2], [Person 3], [Person 4]).`,
+        `2. Before starting, I paste a "Source Brief" into the app's **"Add Your Source"** box.`,
+        `3. After the session ends, the app compares the real recorded conversation against that Source Brief and reports: Planned vs Done, Missed Points, and Extra Topics.`,
+        ``,
+        `YOUR FIRST MESSAGE (IMPORTANT):`,
+        `Immediately reply to me in simple ${easyName} saying something like:`,
+        `"Aap Live Interpreter ke Conversation Backup prompt ke liye aaye hain! Is '${subject}' session mein aapka asal goal kya hai, aur kis topic ya project par discussion hogi?"`,
+        `Then ask 2 short, easy follow-up questions. (If I reply "skip" or "direct", generate the Source Brief immediately.)`,
+        ``,
+        `AFTER I ANSWER:`,
+        `Give me ONE clean, copy-paste-ready **Source Brief** in simple ${easyName} with:`,
+        `- Main Goal`,
+        `- 5 to 7 Must-Cover Key Points (checklist)`,
+        `- 3 Important Questions to Ask`,
+        `So I can copy it and paste it straight back into Live Interpreter's **"Add Your Source"** box.`
+      ].join("\n");
+    }
+
+    function cbCopyAgain() {
+      if (!lastGeneratedPrompt) return;
+      fallbackCopy(lastGeneratedPrompt);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastGeneratedPrompt).catch(() => {});
+      }
+      cbSetErr("Dobara copy ho gaya! Ab Gemini/ChatGPT mein Paste & Enter dabayein.");
+    }
+
+    function cbAskAI(target) {
+      const prompt = cbBuildPrompt();
+      lastGeneratedPrompt = prompt;
+
+      const prev = document.getElementById("cbPromptPreview");
+      const ta = document.getElementById("cbPromptText");
+      if (prev && ta) {
+        ta.value = prompt;
+        prev.style.display = "block";
+      }
+
+      fallbackCopy(prompt);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(prompt).catch(() => {});
+      }
+
+      cbSetErr(`Message copied! ${target === "gemini" ? "Gemini" : "ChatGPT"} open ho raha hai — wahan Paste & Enter dabayein.`);
+
+      const url = target === "gemini" ? "https://gemini.google.com/app" : "https://chatgpt.com/";
+      window.open(url, "_blank");
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "0";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      try { document.execCommand("copy"); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+
+    function cbSetErr(m){ document.getElementById("cbErr").textContent = m || ""; }
+    function cbUpdateUI(){
+      const sBtn = document.getElementById("cbStartBtn"), pBtn = document.getElementById("cbPauseBtn"), eBtn = document.getElementById("cbEndBtn");
+      if(cbState === "RECORDING"){ sBtn.textContent="Live..."; sBtn.disabled=true; pBtn.disabled=false; eBtn.disabled=false; }
+      else if(cbState === "PAUSED"){ sBtn.textContent="Play / Continue"; sBtn.disabled=false; pBtn.disabled=true; eBtn.disabled=false; }
+      else { sBtn.textContent="Start"; sBtn.disabled=false; pBtn.disabled=true; eBtn.disabled=true; }
+    }
+
+    async function cbStartOrContinue(){
+      cbSetErr("");
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if(!SR){ cbSetErr("Chrome use karein."); return; }
+      if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+        try{ const s = await navigator.mediaDevices.getUserMedia({ audio:true }); s.getTracks().forEach(t=>t.stop()); }
+        catch(e){ cbSetErr("Mic permission Allow karein (" + e.name + ")."); return; }
+      }
+      if(!cbSession){
+        const easySel = document.getElementById("cbEasyLang");
+        cbSession = {
+          id:"cb_"+Date.now(), date:new Date().toLocaleString(), type:document.getElementById("cbType").value,
+          subject:document.getElementById("cbSubject").value || "General",
+          source:document.getElementById("cbSource").value.trim(),
+          srcLang:document.getElementById("cbSrcLang").value, easyLang:easySel.value,
+          easyLangName:easySel.options[easySel.selectedIndex].dataset.name, turns:[], summary:""
+        };
+        document.getElementById("cbSummaryBox").classList.remove("show");
+        cbRenderTurns();
+      } else {
+        cbSession.source = document.getElementById("cbSource").value.trim();
+      }
+      cbState = "RECORDING"; cbRetries = 0;
+      document.getElementById("cbStatus").textContent = "Recording conversation notes...";
+      cbUpdateUI(); pushWatchState("ON"); cbStartRec();
+    }
+
+    function cbPause(){
+      if(cbState !== "RECORDING") return;
+      cbState = "PAUSED";
+      if(cbRec){ cbRec.onend=null; try{ cbRec.stop(); }catch(_){} }
+      document.getElementById("cbStatus").textContent = "Paused — personal baat save nahi hogi.";
+      cbUpdateUI(); pushWatchState("OFF");
+    }
+
+    function cbEndAndSave(){
+      if(cbRec){ cbRec.onend=null; try{ cbRec.stop(); }catch(_){} }
+      if(cbSession && cbSession.turns.length > 0){
+        cbSession.source = document.getElementById("cbSource").value.trim();
+        cbPersist(cbSession);
+        document.getElementById("cbStatus").textContent = `Saved: ${cbSession.subject} (${cbSession.turns.length} lines)`;
+      }
+      cbState = "IDLE"; cbSession = null; cbRenderTurns(); cbRenderList(); cbUpdateUI(); pushWatchState("OFF");
+    }
+
+    function cbStartRec(){
+      if(cbState !== "RECORDING" || activeView !== "backup") return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      cbRec = new SR(); cbRec.lang = document.getElementById("cbSrcLang").value; cbRec.continuous=false; cbRec.interimResults=false;
+      cbRec.onresult = async (ev) => {
+        cbRetries = 0;
+        const text = ev.results[0][0].transcript.trim();
+        if(text && cbSession && cbState === "RECORDING") await cbCaptureLine(text);
+      };
+      cbRec.onerror = (e) => { if(cbState === "RECORDING") cbSetErr("Mic error: " + e.error); };
+      cbRec.onend = () => { if(cbState === "RECORDING"){ cbRetries++; if(cbRetries > 20){ cbPause(); return; } setTimeout(cbStartRec, 350); } };
+      try{ cbRec.start(); }catch(e){ cbSetErr("Start error: " + e.message); }
+    }
+
+    async function cbCaptureLine(origText){
+      const key = localStorage.getItem("gemini_key");
+      const wantDeep = document.getElementById("cbDeepToggle").checked;
+      let easyText = origText, deepText = "";
+      if(key){
+        try{
+          const prompt = wantDeep
+            ? `Translate this ${cbSession.subject} line into very easy ${cbSession.easyLangName}, AND give a separate short high-level note. Return JSON only: {"easy":"","deep":""}. Text: "${origText}"`
+            : `Translate this ${cbSession.subject} line into very easy ${cbSession.easyLangName}. Return JSON only: {"easy":""}. Text: "${origText}"`;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`, {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({ contents:[{ parts:[{ text:prompt }] }], generationConfig:{ responseMimeType:"application/json" } })
+          });
+          const data = await res.json();
+          if(!data.error){
+            const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+            easyText = (parsed.easy || origText).trim();
+            deepText = wantDeep ? (parsed.deep || "").trim() : "";
+          }
+        }catch(_){}
+      }
+      if(!cbSession) return;
+      cbSession.turns.push({
+        t:new Date().toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }),
+        spk: cbSpeaker, o:origText, e:easyText, deep:deepText
+      });
+      cbPersist(cbSession); cbRenderTurns(); cbRenderList();
+    }
+
+    function cbRenderTurns(){
+      const box = document.getElementById("cbTurns"), lbl = document.getElementById("cbActiveLabel");
+      box.innerHTML = "";
+      if(!cbSession){ lbl.textContent = "Session Conversation"; return; }
+      lbl.textContent = `${cbSession.subject} (${cbSession.turns.length} lines)`;
+      cbSession.turns.forEach(item => {
+        const spk = item.spk || "Me";
+        const div = document.createElement("div"); div.className = "cb-turn";
+        div.innerHTML = `<div class="cb-meta"><span class="cb-spk-tag">${cbEsc(spk)}</span>${cbEsc(item.t)}</div><div class="cb-orig">${cbEsc(item.o)}</div><div class="cb-easy">${cbEsc(item.e)}</div>${item.deep ? `<div class="cb-deep">High-Level Note: ${cbEsc(item.deep)}</div>` : ""}`;
+        box.appendChild(div);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function cbGetSessions(){ return JSON.parse(localStorage.getItem("cb_sessions") || "[]"); }
+    function cbPersist(sess){
+      const arr = cbGetSessions(), idx = arr.findIndex(x => x.id === sess.id);
+      if(idx >= 0) arr[idx] = sess; else arr.unshift(sess);
+      localStorage.setItem("cb_sessions", JSON.stringify(arr.slice(0, 40)));
+    }
+
+    function cbRenderList(){
+      const list = document.getElementById("cbList"); list.innerHTML = "";
+      cbGetSessions().forEach(s => {
+        const div = document.createElement("div"); div.className = "cb-item";
+        div.innerHTML = `<div><div class="cb-item-title">${cbEsc(s.subject)}</div><div class="cb-item-sub">${cbEsc(s.type)} • ${s.turns.length} lines • ${cbEsc(s.date)}</div></div><button class="btn-sm">Open</button>`;
+        div.onclick = () => {
+          if(cbState === "RECORDING") cbPause();
+          cbSession = s; cbState = "PAUSED";
+          document.getElementById("cbType").value = s.type || "Class Teaching";
+          cbUpdateSubjects(s.subject);
+          document.getElementById("cbSource").value = s.source || "";
+          cbRenderTurns();
+          const sb = document.getElementById("cbSummaryBox");
+          if(s.summary){ sb.textContent = s.summary; sb.classList.add("show"); } else sb.classList.remove("show");
+          cbUpdateUI();
+        };
+        list.appendChild(div);
+      });
+    }
+
+    function cbClearAll(){ localStorage.removeItem("cb_sessions"); cbRenderList(); cbSetErr("Saved backup sessions cleared."); }
+
+    async function cbSaveSummary(){
+      const key = localStorage.getItem("gemini_key"), sb = document.getElementById("cbSummaryBox");
+      if(!cbSession || cbSession.turns.length === 0){ cbSetErr("Pehle conversation record/open karein."); return; }
+      if(!key){ cbSetErr("Summary ke liye Gemini API Key save karein."); return; }
+      const srcGoal = document.getElementById("cbSource").value.trim() || cbSession.source || "";
+      cbSession.source = srcGoal;
+      sb.textContent = "Saving summary..."; sb.classList.add("show");
+      const transcript = cbSession.turns.map(x => `[${x.spk || "Me"}]: ${x.e}`).join("\n");
+      const prompt = srcGoal
+        ? `Compare this ${cbSession.subject} (${cbSession.type}) conversation against my planned source/purpose below. Reply in simple ${cbSession.easyLangName}:\n1) Short Summary (who said what)\n2) Planned vs Done (kya baat ho gayi)\n3) Missed Points (kya baat karni thi jo reh gayi)\n4) Extra Discussed Topics\n\nMY PLANNED SOURCE:\n${srcGoal}\n\nCONVERSATION:\n${transcript}`
+        : `Summarize this ${cbSession.subject} (${cbSession.type}) conversation in simple ${cbSession.easyLangName}:\n1) Short Summary (mention speakers)\n2) Key Points\n3) Action Items\n\n${transcript}`;
+      try{
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`, {
+          method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ contents:[{ parts:[{ text:prompt }] }] })
+        });
+        const data = await res.json();
+        if(data.error) throw new Error(data.error.message);
+        const summary = (data.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+        cbSession.summary = summary; sb.textContent = summary; cbPersist(cbSession); cbRenderList();
+      }catch(e){ sb.textContent = "Error: " + e.message; }
+    }
+
+    function cbSpeakText(txt, lang){ if(!txt) return; cbStopTTS(); const u = new SpeechSynthesisUtterance(txt); u.lang = lang || "hi-IN"; u.rate = 0.96; window.speechSynthesis.speak(u); }
+    function cbListenSummary(){ if(!cbSession || !cbSession.summary){ cbSetErr("Pehle Save Summary karein."); return; } cbSpeakText(cbSession.summary, cbSession.easyLang); }
+    function cbListenFull(){ if(!cbSession || cbSession.turns.length === 0) return; cbSpeakText(cbSession.turns.map(x => `${x.spk || "Me"}: ${x.e}`).join(". "), cbSession.easyLang); }
+    function cbStopTTS(){ if(window.speechSynthesis) window.speechSynthesis.cancel(); }
+    function cbEsc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("apiKey").value = localStorage.getItem("gemini_key") || "";
+      document.getElementById("userCtx").value = localStorage.getItem("gemini_ctx") || "Main Mumbai se aaya hoon.";
+      document.getElementById("syncUrl").value = localStorage.getItem("watch_sync_url") || "";
+      document.getElementById("autoHintLang").value = localStorage.getItem("auto_hint_lang") || "en-US";
+      document.getElementById("otherLang").value = localStorage.getItem("incoming_lang") || "auto";
+      const savedUserLang = localStorage.getItem("user_lang");
+      if (savedUserLang) document.getElementById("userLang").value = savedUserLang;
+      if (location.protocol === "file:" || location.protocol === "content:") document.getElementById("envWarn").classList.add("show");
+      if (!localStorage.getItem("gemini_key")) setErr("Tip: Live AI ke liye Settings mein API Key save karein.");
+      updateModeUI(); syncHubUI(); loadHistory(); cbUpdateSubjects(); cbRenderList(); cbUpdateUI(); setupWatchRemote();
+    });
+
     window.LiveInterpreterRemote = {
-      start: startSession,
-      pause: stopSession,
-      stop: stopSession,
-      toggle: toggleSession,
-      status: () => sessionState
+      start: remoteStartOrPlay,
+      play: remoteStartOrPlay,
+      pause: remotePause,
+      stop: remoteStop,
+      toggle: remoteToggle,
+      status: () => (activeView === "backup" ? cbState : sessionState)
     };
   </script>
 </body>
