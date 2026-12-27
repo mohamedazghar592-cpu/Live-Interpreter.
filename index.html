@@ -3,104 +3,471 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#090d16" />
+  <meta name="theme-color" content="#070b14" />
   <title>Live Interpreter</title>
   <style>
-    :root { --bg:#090d16; --card:#121927; --border:#1e293b; --primary:#3b82f6; --accent:#10b981; --danger:#ef4444; --warn:#f59e0b; --text:#f8fafc; --muted:#94a3b8; }
-    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-    html,body{width:100%;max-width:100vw;overflow-x:hidden;background:var(--bg);color:var(--text);min-height:100dvh}
-    body{display:flex;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 10px max(20px,env(safe-area-inset-bottom))}
-    .app{width:100%;max-width:440px;min-width:0;display:flex;flex-direction:column;gap:10px}
-    .header,.card,.hub{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;width:100%;min-width:0}
-    .header{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .brand{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
-    .badge{font-size:10px;padding:3px 7px;border-radius:999px;background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
-    .header-actions{display:flex;gap:6px;align-items:center}
-    .btn-sm{background:#1e293b;color:var(--text);border:1px solid #334155;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer}
-    .dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .dash-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px}
-    .dash-card.active{border-color:var(--primary);background:rgba(59,130,246,.14)}
-    .dash-title{font-size:13px;font-weight:700;color:var(--text)}
-    .dash-sub{font-size:11px;color:var(--muted);line-height:1.35}
-    .view{display:none;flex-direction:column;gap:10px}
-    .view.active{display:flex}
-    .warn{display:none;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:#fcd34d;border-radius:12px;padding:10px;font-size:12px;line-height:1.4}
-    .warn.show{display:block}
-    .drawer{display:none;flex-direction:column;gap:8px}.drawer.open{display:flex}
-    .drawer input,.drawer select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:#090d16;color:var(--text);font-size:13px}
-    .btn-primary{width:100%;background:var(--primary);color:#fff;border:none;padding:10px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer}
-    .mode-row,.lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-    .mode-row{margin-bottom:8px}
-    .mode-btn{padding:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer}
-    .mode-btn.active{background:rgba(59,130,246,.22);color:#93c5fd;border-color:var(--primary)}
-    label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
-    select,input[type="text"]{width:100%;background:#090d16;color:var(--text);border:1px solid var(--border);padding:8px 10px;border-radius:8px;font-size:13px}
-    .hub{background:radial-gradient(circle at center,#162238 0%,#0d1320 100%);border-radius:22px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
-    .pulse{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid var(--primary);background:rgba(59,130,246,.15);cursor:pointer;user-select:none}
-    .pulse.on{border-color:var(--accent);background:rgba(16,185,129,.22);animation:pulse 1.5s infinite}
-    .pulse.busy{border-color:var(--warn);background:rgba(245,158,11,.2)}
-    @keyframes pulse{0%{transform:scale(.97)}50%{transform:scale(1.04)}100%{transform:scale(.97)}}
-    .status{font-size:12px;color:var(--muted);min-height:16px;word-break:break-word}
-    .err{font-size:11px;color:#fca5a5;min-height:14px;word-break:break-word}
-    .main-btn{width:100%;padding:12px;border-radius:14px;border:none;font-weight:700;font-size:14px;cursor:pointer;background:var(--accent);color:#042f2e}
-    .main-btn.on{background:var(--danger);color:#fff}
-    .main-btn.busy{background:var(--warn);color:#1f1300}
-    .msg{background:#090d16;border-radius:12px;padding:10px;border-left:3px solid var(--primary);margin-bottom:8px;word-break:break-word}
-    .msg.coach{border-left-color:var(--accent);margin-bottom:10px}
-    .reply{margin-top:6px;padding:8px;border-radius:8px;background:rgba(16,185,129,.14);color:#6ee7b7;font-size:13px;font-weight:600;display:none}
-    .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-    .chip{background:#1e293b;color:#cbd5e1;border:1px solid #334155;padding:8px 4px;border-radius:10px;font-size:11px;font-weight:600;cursor:pointer;text-align:center}
-    .history-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-    .history{max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:12px}
-    .h-item{background:#090d16;border:1px solid var(--border);border-radius:10px;padding:8px;color:#cbd5e1;line-height:1.4}
+    :root {
+      --bg: #070b14;
+      --bg2: #0d1424;
+      --card: rgba(18, 26, 43, 0.88);
+      --card-solid: #121a2b;
+      --border: rgba(148, 163, 184, 0.16);
+      --primary: #3b82f6;
+      --primary-glow: rgba(59, 130, 246, 0.35);
+      --accent: #10b981;
+      --accent-glow: rgba(16, 185, 129, 0.32);
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; max-width: 100vw; overflow-x: hidden; background: var(--bg); color: var(--text); min-height: 100dvh; }
+    body {
+      background: radial-gradient(circle at top center, #111f38 0%, #070b14 55%, #05080f 100%);
+      display: flex;
+      justify-content: center;
+      padding: max(8px, env(safe-area-inset-top)) 10px max(78px, env(safe-area-inset-bottom));
+    }
 
-    .cb-controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
-    .cb-btn{padding:10px 8px;border-radius:12px;border:none;font-weight:700;font-size:12px;cursor:pointer;color:#fff;background:var(--primary)}
-    .cb-btn.start{background:var(--accent);color:#042f2e}
-    .cb-btn.pause{background:var(--warn);color:#1f1300}
-    .cb-btn.end{background:var(--danger)}
-    .cb-btn:disabled{opacity:.4;cursor:not-allowed}
-    .cb-check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:8px}
-    .cb-turns{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:8px}
-    .cb-turn{background:#090d16;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:9px;font-size:12px;line-height:1.4;word-break:break-word}
-    .cb-meta{font-size:10px;color:var(--muted);margin-bottom:3px}
-    .cb-orig{color:#cbd5e1;margin-bottom:3px}
-    .cb-easy{color:#6ee7b7;font-weight:600}
-    .cb-deep{margin-top:5px;padding:7px;border-radius:8px;background:rgba(59,130,246,.12);border-left:2px solid var(--primary);color:#bfdbfe;font-size:11px}
-    .cb-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
-    .cb-summary{background:#090d16;border:1px solid var(--border);border-radius:10px;padding:10px;font-size:12px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap;margin-top:8px;display:none}
-    .cb-summary.show{display:block}
-    .cb-list{max-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-top:6px}
-    .cb-item{background:#090d16;border:1px solid var(--border);border-radius:10px;padding:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
-    .cb-item-title{font-size:13px;font-weight:600;color:var(--text)}
-    .cb-item-sub{font-size:11px;color:var(--muted)}
-    .cb-source-box{margin-top:8px}
-    .cb-source-box textarea{width:100%;min-height:70px;background:#090d16;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px;resize:vertical;line-height:1.4}
-    .cb-prompt-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
-    .cb-speakers{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
-    .cb-spk-btn{padding:7px 4px;border-radius:9px;border:1px solid #334155;background:#090d16;color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer}
-    .cb-spk-btn.active{background:rgba(16,185,129,.22);border-color:var(--accent);color:#6ee7b7}
-    .cb-spk-tag{display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(59,130,246,.22);color:#93c5fd;font-size:10px;font-weight:700;margin-right:4px}
+    .app { width: 100%; max-width: 440px; min-width: 0; display: flex; flex-direction: column; gap: 12px; position: relative; }
+
+    /* Top Header */
+    .header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(11, 17, 30, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: rgba(30, 41, 59, 0.8); border: 1px solid var(--border);
+      color: var(--text); display: flex; align-items: center; justify-content: center;
+      font-size: 16px; cursor: pointer; flex-shrink: 0;
+    }
+    .brand-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .brand-title { font-weight: 800; font-size: 15px; letter-spacing: -0.2px; white-space: nowrap; }
+    .badge {
+      align-self: flex-start;
+      font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16); color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35); letter-spacing: 0.3px;
+    }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
+    .pill-earbud {
+      font-size: 10.5px; font-weight: 600; color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.7); border: 1px solid var(--border);
+      padding: 6px 9px; border-radius: 999px; display: flex; align-items: center; gap: 5px;
+    }
+    .dot-green { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+    /* Segmented Tabs (Interpreter / Backup) */
+    .seg-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 4px;
+    }
+    .seg-btn {
+      border: none; border-radius: 10px; padding: 10px 8px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      color: var(--muted); background: transparent; transition: 0.2s;
+    }
+    .seg-btn.active {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff; box-shadow: 0 4px 14px var(--primary-glow);
+    }
+
+    /* Cards & Views */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px; padding: 14px;
+      backdrop-filter: blur(10px);
+      width: 100%; min-width: 0;
+    }
+    .view { display: none; flex-direction: column; gap: 12px; }
+    .view.active { display: flex; }
+
+    .warn {
+      display: none; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.4);
+      color: #fcd34d; border-radius: 12px; padding: 10px 12px; font-size: 11.5px; line-height: 1.4;
+    }
+    .warn.show { display: block; }
+
+    .drawer { display: none; flex-direction: column; gap: 9px; }
+    .drawer.open { display: flex; }
+
+    label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    select, input[type="text"], input[type="password"], input[type="email"], input[type="date"], textarea {
+      width: 100%; background: rgba(7, 11, 20, 0.85); color: var(--text);
+      border: 1px solid var(--border); padding: 10px 11px; border-radius: 11px; font-size: 13px;
+      outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--primary); }
+
+    .btn-sm {
+      background: rgba(30, 41, 59, 0.85); color: var(--text);
+      border: 1px solid var(--border); padding: 7px 11px; border-radius: 10px;
+      font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary {
+      width: 100%; background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff; border: none; padding: 11px; border-radius: 12px;
+      font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .btn-danger {
+      width: 100%; background: rgba(239, 68, 68, 0.18); color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45); padding: 11px; border-radius: 12px;
+      font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+
+    /* Language Selector Row */
+    .lang-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .mode-btn {
+      padding: 9px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.7); color: var(--muted);
+      font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff; border-color: transparent; box-shadow: 0 4px 12px var(--primary-glow);
+    }
+
+    /* Glowing Mic Hub */
+    .hub {
+      background: radial-gradient(circle at center, rgba(30, 58, 138, 0.32) 0%, rgba(12, 18, 32, 0.92) 72%);
+      border: 1px solid var(--border); border-radius: 22px;
+      padding: 20px 14px 16px; display: flex; flex-direction: column;
+      align-items: center; text-align: center; gap: 11px;
+    }
+    .wave-wrap { display: flex; align-items: center; justify-content: center; gap: 14px; }
+    .wave-bars { display: flex; align-items: center; gap: 3px; height: 34px; }
+    .wave-bars span {
+      width: 3px; background: rgba(96, 165, 250, 0.45); border-radius: 999px;
+      height: 10px; transition: 0.25s;
+    }
+    .wave-bars span:nth-child(2), .wave-bars span:nth-child(4) { height: 22px; }
+    .wave-bars span:nth-child(3) { height: 30px; }
+    .wave-bars.active span { background: #34d399; animation: wave 0.9s infinite ease-in-out; }
+    .wave-bars.active span:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bars.active span:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bars.active span:nth-child(4) { animation-delay: 0.45s; }
+    @keyframes wave { 0%,100% { transform: scaleY(0.45); } 50% { transform: scaleY(1.1); } }
+
+    .pulse {
+      width: 82px; height: 82px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
+      border: 2px solid #60a5fa;
+      background: radial-gradient(circle, rgba(59,130,246,0.35), rgba(15,23,42,0.9));
+      box-shadow: 0 0 24px rgba(59,130,246,0.4);
+      cursor: pointer; user-select: none;
+    }
+    .pulse .mic-ico { font-size: 22px; line-height: 1; }
+    .pulse.on {
+      border-color: var(--accent);
+      background: radial-gradient(circle, rgba(16,185,129,0.4), rgba(6,78,59,0.85));
+      box-shadow: 0 0 28px var(--accent-glow);
+      animation: pulse 1.4s infinite;
+    }
+    .pulse.busy {
+      border-color: var(--warn);
+      background: radial-gradient(circle, rgba(245,158,11,0.35), rgba(120,53,15,0.75));
+      box-shadow: 0 0 22px rgba(245,158,11,0.35);
+    }
+    @keyframes pulse { 0%{transform:scale(.96)} 50%{transform:scale(1.04)} 100%{transform:scale(.96)} }
+
+    .status { font-size: 12px; color: #cbd5e1; min-height: 16px; word-break: break-word; }
+    .err { font-size: 11px; color: #fca5a5; min-height: 14px; word-break: break-word; }
+
+    .main-btn {
+      width: 100%; padding: 13px; border-radius: 14px; border: none;
+      font-weight: 800; font-size: 14px; cursor: pointer;
+      background: linear-gradient(135deg, #10b981, #34d399);
+      color: #022c22; box-shadow: 0 6px 20px var(--accent-glow);
+    }
+    .main-btn.on { background: linear-gradient(135deg, #dc2626, #ef4444); color: #fff; box-shadow: 0 6px 20px rgba(239,68,68,0.35); }
+    .main-btn.busy { background: linear-gradient(135deg, #d97706, #f59e0b); color: #1f1300; box-shadow: none; }
+
+    /* Transcript & Whisper Boxes */
+    .msg {
+      background: rgba(7, 11, 20, 0.78); border-radius: 13px; padding: 11px 12px;
+      border: 1px solid var(--border); border-left: 3px solid var(--primary);
+      margin-bottom: 8px; word-break: break-word; font-size: 13px; line-height: 1.45;
+    }
+    .msg.coach { border-left-color: var(--accent); margin-bottom: 10px; }
+    .reply {
+      margin-top: 7px; padding: 8px 10px; border-radius: 9px;
+      background: rgba(16,185,129,.14); color: #6ee7b7;
+      font-size: 12.5px; font-weight: 600; display: none;
+    }
+    .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .chip {
+      background: rgba(30, 41, 59, 0.75); color: #cbd5e1;
+      border: 1px solid var(--border); padding: 8px 4px;
+      border-radius: 999px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: center;
+    }
+
+    /* History */
+    .history-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .history { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; font-size: 12px; }
+    .h-item {
+      background: rgba(7, 11, 20, 0.72); border: 1px solid var(--border);
+      border-radius: 12px; padding: 9px 10px; color: #e2e8f0; line-height: 1.45;
+    }
+
+    /* Conversation Backup */
+    .cb-controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin-top: 10px; }
+    .cb-btn { padding: 11px 8px; border-radius: 12px; border: none; font-weight: 700; font-size: 12px; cursor: pointer; color: #fff; background: var(--primary); }
+    .cb-btn.start { background: linear-gradient(135deg, #10b981, #34d399); color: #022c22; }
+    .cb-btn.pause { background: linear-gradient(135deg, #d97706, #f59e0b); color: #1f1300; }
+    .cb-btn.end { background: linear-gradient(135deg, #dc2626, #ef4444); }
+    .cb-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .cb-check { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+    .cb-turns { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .cb-turn {
+      background: rgba(7, 11, 20, 0.78); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 11px; padding: 9px 10px;
+      font-size: 12px; line-height: 1.45; word-break: break-word;
+    }
+    .cb-meta { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+    .cb-orig { color: #cbd5e1; margin-bottom: 3px; }
+    .cb-easy { color: #6ee7b7; font-weight: 600; }
+    .cb-deep { margin-top: 5px; padding: 7px; border-radius: 8px; background: rgba(59,130,246,.12); border-left: 2px solid var(--primary); color: #bfdbfe; font-size: 11px; }
+    .cb-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+    .cb-summary {
+      background: rgba(7, 11, 20, 0.85); border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px; font-size: 12px; line-height: 1.5; color: #e2e8f0;
+      white-space: pre-wrap; margin-top: 8px; display: none;
+    }
+    .cb-summary.show { display: block; }
+    .cb-list { max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; margin-top: 6px; }
+    .cb-item {
+      background: rgba(7, 11, 20, 0.75); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer;
+    }
+    .cb-item-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .cb-item-sub { font-size: 11px; color: var(--muted); }
+    .cb-source-box { margin-top: 9px; }
+    .cb-source-box textarea { min-height: 70px; font-size: 12px; resize: vertical; line-height: 1.4; }
+    .cb-prompt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
+    .cb-speakers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .cb-spk-btn {
+      padding: 8px 4px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.75); color: #cbd5e1; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .cb-spk-btn.active { background: rgba(16,185,129,.22); border-color: var(--accent); color: #6ee7b7; }
+    .cb-spk-tag { display: inline-block; padding: 1px 6px; border-radius: 6px; background: rgba(59,130,246,.22); color: #93c5fd; font-size: 10px; font-weight: 700; margin-right: 4px; }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 440px; z-index: 40;
+      background: rgba(11, 17, 30, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px max(10px, env(safe-area-inset-bottom));
+    }
+    .nav-item {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 4px 0;
+    }
+    .nav-item .nav-ico { font-size: 18px; line-height: 1; }
+    .nav-item.active { color: #60a5fa; }
+
+    /* 3-Line Menu Drawer */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(3, 6, 12, 0.72);
+      backdrop-filter: blur(4px); z-index: 80; display: none;
+    }
+    .overlay.show { display: block; }
+    .side-menu {
+      position: fixed; top: 0; left: 0; height: 100dvh; width: 84%; max-width: 320px;
+      background: #0b1120; border-right: 1px solid var(--border);
+      z-index: 90; transform: translateX(-105%); transition: transform 0.25s ease;
+      display: flex; flex-direction: column; padding: max(16px, env(safe-area-inset-top)) 14px 20px;
+      overflow-y: auto;
+    }
+    .side-menu.open { transform: translateX(0); }
+    .menu-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .menu-user { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; color: #fff;
+    }
+    .menu-list { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .menu-card {
+      background: rgba(18, 26, 43, 0.9); border: 1px solid var(--border);
+      border-radius: 14px; padding: 13px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      color: var(--text); font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+    .menu-card.danger { border-color: rgba(239,68,68,0.35); color: #fca5a5; }
+    .menu-card .arrow { color: var(--muted); font-size: 16px; font-weight: 700; }
+
+    /* Modal Popup */
+    .modal-wrap {
+      position: fixed; inset: 0; z-index: 110; display: none;
+      align-items: center; justify-content: center; padding: 16px;
+      background: rgba(3, 6, 12, 0.78); backdrop-filter: blur(5px);
+    }
+    .modal-wrap.show { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 390px; max-height: 82dvh; overflow-y: auto;
+      background: #0f172a; border: 1px solid var(--border);
+      border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; }
+    .modal-title { font-size: 16px; font-weight: 800; }
+    .modal-body { font-size: 13px; color: #cbd5e1; line-height: 1.55; }
+    .modal-body p { margin-bottom: 8px; }
+
+    /* Auth & PIN Lock Screen */
+    .auth-screen {
+      position: fixed; inset: 0; z-index: 200;
+      background: radial-gradient(circle at top center, #132344 0%, #070b14 60%);
+      display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    .auth-screen.show { display: flex; }
+    .auth-card {
+      width: 100%; max-width: 370px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--border); border-radius: 24px;
+      padding: 24px 20px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6); text-align: center;
+    }
+    .auth-logo {
+      width: 58px; height: 58px; border-radius: 18px; margin: 0 auto;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      display: flex; align-items: center; justify-content: center; font-size: 26px;
+      box-shadow: 0 10px 26px var(--primary-glow);
+    }
+    .auth-title { font-size: 20px; font-weight: 800; }
+    .auth-sub { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+    .auth-step { display: none; flex-direction: column; gap: 10px; text-align: left; }
+    .auth-step.active { display: flex; }
+    .pin-input { text-align: center; font-size: 22px; letter-spacing: 10px; font-weight: 800; }
+    .auth-link { background: none; border: none; color: #60a5fa; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 2px; align-self: center; }
+    .demo-otp { font-size: 11px; color: #6ee7b7; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); padding: 7px 10px; border-radius: 10px; text-align: center; display: none; }
   </style>
 </head>
 <body>
+
+  <!-- AUTH / PIN GATE -->
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-logo">🎙️</div>
+      <div>
+        <div class="auth-title">Live Interpreter</div>
+        <div class="auth-sub" id="authSubtitle">Sign in with Gmail to get started</div>
+      </div>
+
+      <!-- Step 1: Enter Gmail -->
+      <div class="auth-step" id="stepGmail">
+        <label>Enter Gmail ID</label>
+        <input type="email" id="authEmail" placeholder="example@gmail.com" />
+        <button class="btn-primary" onclick="authSendOtp()">Send OTP</button>
+      </div>
+
+      <!-- Step 2: Verify OTP -->
+      <div class="auth-step" id="stepOtp">
+        <div class="demo-otp" id="demoOtpHint"></div>
+        <label>Enter 6-Digit OTP</label>
+        <input type="text" id="authOtpInput" class="pin-input" maxlength="6" inputmode="numeric" placeholder="------" />
+        <button class="btn-primary" onclick="authVerifyOtp()">Verify OTP</button>
+        <button class="auth-link" onclick="authShowStep('stepGmail')">Change Gmail ID</button>
+      </div>
+
+      <!-- Step 3: Create 4-Digit PIN (2 times) -->
+      <div class="auth-step" id="stepCreatePin">
+        <label id="createPinLabel">Create 4-Digit App PIN (Attempt 1 of 2)</label>
+        <input type="password" id="authNewPin" class="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" />
+        <label>Confirm 4-Digit PIN (Attempt 2 of 2)</label>
+        <input type="password" id="authConfirmPin" class="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" />
+        <button class="btn-primary" onclick="authSavePin()">Save PIN &amp; Enter App</button>
+      </div>
+
+      <!-- Step 4: Returning User PIN Login -->
+      <div class="auth-step" id="stepLoginPin">
+        <label style="text-align:center">Enter 4-Digit PIN to Unlock</label>
+        <input type="password" id="authLoginPin" class="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" />
+        <button class="btn-primary" onclick="authUnlock()">Unlock App</button>
+        <button class="auth-link" onclick="authForgotPin()">Forgot PIN?</button>
+      </div>
+
+      <div class="err" id="authErr" style="text-align:center"></div>
+    </div>
+  </div>
+
+  <!-- 3-LINE SIDE MENU DRAWER -->
+  <div class="overlay" id="menuOverlay" onclick="closeSideMenu()"></div>
+  <aside class="side-menu" id="sideMenu">
+    <div class="menu-head">
+      <div class="menu-user">
+        <div class="avatar" id="menuAvatar">M</div>
+        <div>
+          <div style="font-weight:700;font-size:14px" id="menuUserName">User</div>
+          <div style="font-size:11px;color:var(--muted)" id="menuUserEmail">Not signed in</div>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="closeSideMenu()">✕</button>
+    </div>
+
+    <div class="menu-list">
+      <button class="menu-card" onclick="openProfileModal()"><span>👤 Profile Settings</span><span class="arrow">&gt;</span></button>
+      <button class="menu-card" onclick="openInfoModal('privacy')"><span>🔒 Privacy Policy</span><span class="arrow">&gt;</span></button>
+      <button class="menu-card" onclick="openInfoModal('terms')"><span>📄 Terms &amp; Conditions</span><span class="arrow">&gt;</span></button>
+      <button class="menu-card" onclick="openInfoModal('rules')"><span>📘 App Rules &amp; Help</span><span class="arrow">&gt;</span></button>
+      <button class="menu-card" onclick="openInfoModal('about')"><span>ℹ️ About Us</span><span class="arrow">&gt;</span></button>
+      <button class="menu-card" onclick="authLogout()"><span>🚪 Logout</span><span class="arrow">&gt;</span></button>
+      <button class="menu-card danger" onclick="openInfoModal('delete')"><span>🗑️ Delete Account</span><span class="arrow">&gt;</span></button>
+    </div>
+  </aside>
+
+  <!-- REUSABLE POPUP MODAL -->
+  <div class="modal-wrap" id="modalWrap" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title" id="modalTitle">Info</div>
+        <button class="icon-btn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
   <div class="app">
     <div class="header">
-      <div class="brand"><span>Live Interpreter</span><span class="badge" id="langBadge">AUTO</span></div>
+      <div class="header-left">
+        <button class="icon-btn" onclick="openSideMenu()" aria-label="Menu">☰</button>
+        <div class="brand-wrap">
+          <span class="brand-title">Live Interpreter</span>
+          <span class="badge" id="langBadge">AUTO</span>
+        </div>
+      </div>
       <div class="header-actions">
-        <button class="btn-sm" onclick="toggleDrawer()">Settings</button>
+        <div class="pill-earbud"><span class="dot-green"></span><span>Earbuds</span></div>
+        <button class="icon-btn" onclick="toggleDrawer()" aria-label="Settings">⚙️</button>
       </div>
     </div>
 
-    <div class="dash-grid">
-      <button class="dash-card active" id="dashLive" onclick="switchAppView('live')">
-        <div class="dash-title">Live Interpreter</div>
-        <div class="dash-sub">Meeting whisper, auto-pause &amp; watch link</div>
-      </button>
-      <button class="dash-card" id="dashBackup" onclick="switchAppView('backup')">
-        <div class="dash-title">Conversation Backup</div>
-        <div class="dash-sub">Class &amp; meeting log, source compare &amp; voice recap</div>
-      </button>
+    <div class="seg-tabs">
+      <button class="seg-btn active" id="dashLive" onclick="switchAppView('live')">Interpreter</button>
+      <button class="seg-btn" id="dashBackup" onclick="switchAppView('backup')">Backup</button>
     </div>
 
     <div class="warn" id="envWarn">
@@ -110,7 +477,7 @@
     <div class="card drawer" id="drawer">
       <label>Gemini API Key</label>
       <input type="password" id="apiKey" placeholder="Gemini API Key" />
-      <label>Aapka Context (Short)</label>
+      <label>Aapka Extra Context (Optional)</label>
       <input type="text" id="userCtx" placeholder="e.g., Main Mumbai se aaya hoon." />
       <label>Auto Detect Default Mic Language</label>
       <select id="autoHintLang">
@@ -125,15 +492,12 @@
       <button class="btn-primary" onclick="saveConfig()">Save Settings</button>
     </div>
 
+    <!-- VIEW 1: LIVE INTERPRETER -->
     <div class="view active" id="viewLive">
       <div class="card">
-        <div class="mode-row">
-          <button class="mode-btn active" id="btnAuto" onclick="setMode('auto')">Auto Detect</button>
-          <button class="mode-btn" id="btnManual" onclick="setMode('manual')">Manual Lock</button>
-        </div>
         <div class="lang-grid">
           <div>
-            <label>Incoming Language (Saamne Wala)</label>
+            <label>Incoming (Saamne Wala)</label>
             <select id="otherLang">
               <option value="auto" data-name="Auto Detect" selected>Auto Detect</option>
               <option value="en-US" data-name="English">English</option>
@@ -155,7 +519,7 @@
             </select>
           </div>
           <div>
-            <label>Aapki Bhasha</label>
+            <label>Your Language</label>
             <select id="userLang">
               <option value="hi-IN" data-name="Hindi" selected>Hindi</option>
               <option value="en-US" data-name="English">English</option>
@@ -166,35 +530,47 @@
             </select>
           </div>
         </div>
+        <div class="mode-row">
+          <button class="mode-btn active" id="btnAuto" onclick="setMode('auto')">Auto Detect</button>
+          <button class="mode-btn" id="btnManual" onclick="setMode('manual')">Manual Lock</button>
+        </div>
       </div>
 
       <div class="hub">
-        <div class="pulse" id="pulse" onclick="toggleSession()">START</div>
+        <div class="wave-wrap">
+          <div class="wave-bars" id="waveL"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="pulse" id="pulse" onclick="toggleSession()">
+            <span class="mic-ico">🎤</span>
+            <span id="pulseText">START</span>
+          </div>
+          <div class="wave-bars" id="waveR"><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
         <div class="status" id="status">Bluetooth earbud connect karein aur Start dabayein</div>
         <div class="err" id="errBox"></div>
         <button class="main-btn" id="mainBtn" onclick="toggleSession()">Start Live Interpreter</button>
       </div>
 
       <div class="card">
-        <div class="msg"><label>Saamne Wale Ne Kaha</label><div id="heard">-</div></div>
+        <div class="msg"><label>Saamne Wale Ne Kaha (Speaker)</label><div id="heard">-</div></div>
         <div class="msg coach"><label>Earbud Whisper</label><div id="meaning">Waiting for voice...</div><div class="reply" id="reply"></div></div>
         <div class="chips">
           <button class="chip" onclick="quickLock('kn-IN','Kannada')">Kannada</button>
           <button class="chip" onclick="quickLock('ar-SA','Arabic')">Arabic</button>
           <button class="chip" onclick="quickLock('zh-CN','Chinese')">Chinese</button>
-          <button class="chip" onclick="replayLast()">Replay</button>
+          <button class="chip" onclick="replayLast()">↻ Replay</button>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="historyCard">
         <div class="history-head">
-          <label style="margin:0">Recent Turns (Saved)</label>
-          <button class="btn-sm" style="padding:3px 8px;font-size:10px" onclick="clearHistory()">Clear</button>
+          <label style="margin:0;color:var(--text);font-size:13px">Recent Turns</label>
+          <button class="btn-sm" style="padding:4px 9px;font-size:10.5px" onclick="clearHistory()">Clear</button>
         </div>
         <div class="history" id="history"></div>
       </div>
     </div>
 
+    <!-- VIEW 2: CONVERSATION BACKUP -->
     <div class="view" id="viewBackup">
       <div class="card">
         <div class="lang-grid" style="margin-bottom:8px">
@@ -234,16 +610,16 @@
         </div>
 
         <div class="cb-prompt-row">
-          <button class="btn-sm" onclick="cbAskAI('gemini')">Ask Prompt: Gemini</button>
-          <button class="btn-sm" onclick="cbAskAI('chatgpt')">Ask Prompt: ChatGPT</button>
+          <button class="btn-sm" onclick="cbAskAI('gemini')">✨ Ask Prompt: Gemini</button>
+          <button class="btn-sm" onclick="cbAskAI('chatgpt')">✨ Ask Prompt: ChatGPT</button>
         </div>
 
-        <div id="cbPromptPreview" style="display:none;margin-top:8px;background:#090d16;border:1px solid #334155;border-radius:10px;padding:8px;">
+        <div id="cbPromptPreview" style="display:none;margin-top:8px;background:rgba(7,11,20,0.85);border:1px solid var(--border);border-radius:11px;padding:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <label style="margin:0;color:#6ee7b7;">Copied! Paste in Gemini/ChatGPT:</label>
             <button class="btn-sm" style="padding:3px 8px;font-size:10px" onclick="cbCopyAgain()">Copy Again</button>
           </div>
-          <textarea id="cbPromptText" readonly style="width:100%;min-height:60px;background:transparent;color:#cbd5e1;border:none;font-size:11px;resize:none;"></textarea>
+          <textarea id="cbPromptText" readonly style="width:100%;min-height:60px;background:transparent;color:#cbd5e1;border:none;font-size:11px;resize:none;padding:0"></textarea>
         </div>
 
         <div class="cb-source-box">
@@ -256,7 +632,7 @@
           <span>Add High-Level / University Explanation (separate box)</span>
         </label>
 
-        <label style="margin-top:8px">Active Speaker (1-Tap Change)</label>
+        <label style="margin-top:10px">Active Speaker (1-Tap Change)</label>
         <div class="cb-speakers" id="cbSpeakers">
           <button class="cb-spk-btn active" data-spk="Me" onclick="cbSetSpeaker('Me')">Me</button>
           <button class="cb-spk-btn" data-spk="Person 2" onclick="cbSetSpeaker('Person 2')">Person 2</button>
@@ -269,27 +645,27 @@
           <button class="cb-btn pause" id="cbPauseBtn" onclick="cbPause()" disabled>Pause</button>
           <button class="cb-btn end" id="cbEndBtn" onclick="cbEndAndSave()" disabled>End &amp; Save</button>
         </div>
-        <div class="status" id="cbStatus">Subject set karein aur Start dabayein</div>
-        <div class="err" id="cbErr"></div>
+        <div class="status" id="cbStatus" style="margin-top:8px;text-align:center">Subject set karein aur Start dabayein</div>
+        <div class="err" id="cbErr" style="text-align:center"></div>
       </div>
 
       <div class="card">
         <div class="history-head">
-          <label style="margin:0" id="cbActiveLabel">Session Conversation</label>
+          <label style="margin:0;color:var(--text);font-size:13px" id="cbActiveLabel">Session Conversation</label>
           <button class="btn-sm" onclick="cbStopTTS()">Stop Voice</button>
         </div>
         <div class="cb-turns" id="cbTurns"></div>
         <div class="cb-actions">
           <button class="btn-sm" onclick="cbSaveSummary()">Save Summary</button>
           <button class="btn-sm" onclick="cbListenSummary()">Listen Summary</button>
-          <button class="btn-sm" onclick="cbListenFull()">Listen Full Chat</button>
+          <button class="btn-sm" onclick="cbListenFull()">Listen Full</button>
         </div>
         <div class="cb-summary" id="cbSummaryBox"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="savedBackupCard">
         <div class="history-head">
-          <label style="margin:0">Saved Classes &amp; Meetings</label>
+          <label style="margin:0;color:var(--text);font-size:13px">Saved Classes &amp; Meetings</label>
           <button class="btn-sm" onclick="cbClearAll()">Clear All</button>
         </div>
         <div class="cb-list" id="cbList"></div>
@@ -297,13 +673,249 @@
     </div>
   </div>
 
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="navLive" onclick="switchAppView('live')"><span class="nav-ico">🏠</span><span>Interpreter</span></button>
+    <button class="nav-item" id="navHistory" onclick="jumpToHistory()"><span class="nav-ico">🕒</span><span>History</span></button>
+    <button class="nav-item" id="navSaved" onclick="switchAppView('backup')"><span class="nav-ico">🔖</span><span>Backup</span></button>
+    <button class="nav-item" id="navProfile" onclick="openProfileModal()"><span class="nav-ico">👤</span><span>Profile</span></button>
+  </nav>
+
   <script>
     let activeView = "live";
     let mode = "auto", running = false, rec = null, lastSpeech = "", retries = 0, syncTimer = null;
     let sessionState = "IDLE", pauseRequestedDuringSpeech = false;
     let cbState = "IDLE", cbRec = null, cbRetries = 0, cbSession = null;
     let lastGeneratedPrompt = "";
+    let generatedOtp = "";
 
+    /* ================= AUTH / OTP / PIN FLOW ================= */
+    function authShowStep(stepId) {
+      document.querySelectorAll(".auth-step").forEach(s => s.classList.remove("active"));
+      document.getElementById(stepId).classList.add("active");
+      document.getElementById("authErr").textContent = "";
+    }
+
+    function initAuthGate() {
+      const email = localStorage.getItem("li_auth_email");
+      const pin = localStorage.getItem("li_auth_pin");
+      const gate = document.getElementById("authScreen");
+      if (!email || !pin) {
+        gate.classList.add("show");
+        document.getElementById("authSubtitle").textContent = "Register or sign in with your Gmail";
+        authShowStep("stepGmail");
+      } else {
+        gate.classList.add("show");
+        document.getElementById("authSubtitle").textContent = `Welcome back (${email})`;
+        authShowStep("stepLoginPin");
+      }
+      refreshMenuUser();
+    }
+
+    function authSendOtp() {
+      const email = document.getElementById("authEmail").value.trim().toLowerCase();
+      if (!email || !email.includes("@")) {
+        document.getElementById("authErr").textContent = "Valid Gmail ID enter karein.";
+        return;
+      }
+      generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+      sessionStorage.setItem("li_pending_email", email);
+      const hint = document.getElementById("demoOtpHint");
+      hint.textContent = `Demo OTP (testing): ${generatedOtp}`;
+      hint.style.display = "block";
+      document.getElementById("authSubtitle").textContent = `OTP sent to ${email}`;
+      authShowStep("stepOtp");
+    }
+
+    function authVerifyOtp() {
+      const val = document.getElementById("authOtpInput").value.trim();
+      if (val !== generatedOtp) {
+        document.getElementById("authErr").textContent = "Galat OTP! Dobara check karein.";
+        return;
+      }
+      document.getElementById("authSubtitle").textContent = "Set your 4-Digit Security PIN";
+      authShowStep("stepCreatePin");
+    }
+
+    function authSavePin() {
+      const p1 = document.getElementById("authNewPin").value.trim();
+      const p2 = document.getElementById("authConfirmPin").value.trim();
+      if (!/^\d{4}$/.test(p1)) {
+        document.getElementById("authErr").textContent = "Exact 4 digits ka PIN daalein.";
+        return;
+      }
+      if (p1 !== p2) {
+        document.getElementById("authErr").textContent = "Dono PIN match nahi ho rahe. Dobara enter karein.";
+        return;
+      }
+      const email = sessionStorage.getItem("li_pending_email") || localStorage.getItem("li_auth_email");
+      localStorage.setItem("li_auth_email", email);
+      localStorage.setItem("li_auth_pin", p1);
+      document.getElementById("authScreen").classList.remove("show");
+      refreshMenuUser();
+    }
+
+    function authUnlock() {
+      const entered = document.getElementById("authLoginPin").value.trim();
+      const saved = localStorage.getItem("li_auth_pin");
+      if (entered !== saved) {
+        document.getElementById("authErr").textContent = "Wrong PIN! Please try again.";
+        return;
+      }
+      document.getElementById("authLoginPin").value = "";
+      document.getElementById("authScreen").classList.remove("show");
+    }
+
+    function authForgotPin() {
+      const email = localStorage.getItem("li_auth_email") || "";
+      document.getElementById("authEmail").value = email;
+      document.getElementById("authSubtitle").textContent = "Verify Gmail to reset your PIN";
+      authShowStep("stepGmail");
+    }
+
+    function authLogout() {
+      closeSideMenu();
+      document.getElementById("authScreen").classList.add("show");
+      const email = localStorage.getItem("li_auth_email") || "";
+      document.getElementById("authSubtitle").textContent = `Signed out (${email})`;
+      authShowStep("stepLoginPin");
+    }
+
+    function deleteAccountConfirm() {
+      localStorage.clear();
+      sessionStorage.clear();
+      location.reload();
+    }
+
+    /* ================= PROFILE & AI CONTEXT ================= */
+    function getProfile() {
+      try { return JSON.parse(localStorage.getItem("li_profile") || "{}"); }
+      catch (_) { return {}; }
+    }
+
+    function buildProfileContextString() {
+      const p = getProfile();
+      const extra = (localStorage.getItem("gemini_ctx") || "").trim();
+      const parts = [];
+      if (p.name) parts.push(`Name: ${p.name}`);
+      if (p.dob) parts.push(`DOB: ${p.dob}`);
+      if (p.country) parts.push(`Country: ${p.country}`);
+      if (p.state) parts.push(`State/Region: ${p.state}`);
+      if (p.address) parts.push(`Area/Village/Address: ${p.address}`);
+      if (p.profession) parts.push(`Profession: ${p.profession}`);
+      if (p.education) parts.push(`Education: ${p.education}`);
+      if (extra) parts.push(`Extra Note: ${extra}`);
+      return parts.join(" | ") || extra || "No profile set yet.";
+    }
+
+    function refreshMenuUser() {
+      const p = getProfile();
+      const email = localStorage.getItem("li_auth_email") || "Not signed in";
+      const displayName = p.name || (email.includes("@") ? email.split("@")[0] : "User");
+      document.getElementById("menuUserName").textContent = displayName;
+      document.getElementById("menuUserEmail").textContent = email;
+      document.getElementById("menuAvatar").textContent = displayName.charAt(0).toUpperCase();
+    }
+
+    function openProfileModal() {
+      closeSideMenu();
+      const p = getProfile();
+      const countries = ["India", "Saudi Arabia", "United Arab Emirates", "United States", "United Kingdom", "Canada", "China", "Other"];
+      const cOpts = countries.map(c => `<option value="${c}" ${p.country === c ? "selected" : ""}>${c}</option>`).join("");
+
+      document.getElementById("modalTitle").textContent = "Profile Settings";
+      document.getElementById("modalBody").innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div><label>Full Name</label><input type="text" id="pfName" value="${cbEsc(p.name || "")}" placeholder="e.g., Mohamed Azghar" /></div>
+          <div><label>Date of Birth</label><input type="date" id="pfDob" value="${cbEsc(p.dob || "")}" /></div>
+          <div><label>Country</label><select id="pfCountry">${cOpts}</select></div>
+          <div><label>Region / State</label><input type="text" id="pfState" value="${cbEsc(p.state || "")}" placeholder="e.g., Karnataka" /></div>
+          <div><label>Address (Area / Street / Village / Town)</label><textarea id="pfAddress" style="min-height:58px" placeholder="e.g., Nallur, Davangere District">${cbEsc(p.address || "")}</textarea></div>
+          <div><label>Profession (Kya kaam karte hain)</label><input type="text" id="pfProf" value="${cbEsc(p.profession || "")}" placeholder="e.g., App Creator / Quality Inspector" /></div>
+          <div><label>Education</label><input type="text" id="pfEdu" value="${cbEsc(p.education || "")}" placeholder="e.g., Graduate / Diploma" /></div>
+          <button class="btn-primary" style="margin-top:4px" onclick="saveProfileModal()">Save Profile</button>
+        </div>
+      `;
+      document.getElementById("modalWrap").classList.add("show");
+    }
+
+    function saveProfileModal() {
+      const profile = {
+        name: document.getElementById("pfName").value.trim(),
+        dob: document.getElementById("pfDob").value,
+        country: document.getElementById("pfCountry").value,
+        state: document.getElementById("pfState").value.trim(),
+        address: document.getElementById("pfAddress").value.trim(),
+        profession: document.getElementById("pfProf").value.trim(),
+        education: document.getElementById("pfEdu").value.trim()
+      };
+      localStorage.setItem("li_profile", JSON.stringify(profile));
+      refreshMenuUser();
+      closeModal();
+      setErr("Profile saved! Ab AI aapke replies personalize karega.");
+    }
+
+    /* ================= 3-LINE MENU & POPUPS ================= */
+    function openSideMenu() {
+      document.getElementById("sideMenu").classList.add("open");
+      document.getElementById("menuOverlay").classList.add("show");
+    }
+    function closeSideMenu() {
+      document.getElementById("sideMenu").classList.remove("open");
+      document.getElementById("menuOverlay").classList.remove("show");
+    }
+    function closeModal() {
+      document.getElementById("modalWrap").classList.remove("show");
+    }
+
+    function openInfoModal(type) {
+      closeSideMenu();
+      const titleEl = document.getElementById("modalTitle");
+      const bodyEl = document.getElementById("modalBody");
+      if (type === "about") {
+        titleEl.textContent = "About Us";
+        bodyEl.innerHTML = `
+          <p><b>Live Interpreter</b> ek smart AI voice translation aur conversation backup app hai, jise real-time meetings, classes aur daily conversations ko aasan banane ke liye design kiya gaya hai.</p>
+          <p style="margin-top:10px"><b>Founder &amp; Creator</b><br/>Mohamed Azghar</p>
+          <p style="margin-top:10px"><b>Contact Us</b><br/>Email: mohamedazghar55@gmail.com<br/>Phone / WhatsApp: +91 9019855690 | +966 578337451</p>
+        `;
+      } else if (type === "privacy") {
+        titleEl.textContent = "Privacy Policy";
+        bodyEl.innerHTML = `
+          <p>Aapka profile data, PIN, API Key, aur conversation history sirf aapke device ke local storage mein save hoti hai.</p>
+          <p>Audio sirf live translation ke waqt process hota hai. Hum aapka personal data kisi third party ko sell ya share nahi karte.</p>
+        `;
+      } else if (type === "terms") {
+        titleEl.textContent = "Terms & Conditions";
+        bodyEl.innerHTML = `
+          <p>Live Interpreter real-time translation aur backup assistance ke liye banaya gaya hai. Important legal ya medical decisions ke liye hamesha double-check karein.</p>
+          <p>App use karne ke liye aap apne Gemini API Key aur microphone permissions ke responsible hain.</p>
+        `;
+      } else if (type === "rules") {
+        titleEl.textContent = "App Rules & Help";
+        bodyEl.innerHTML = `
+          <p>1. Best results ke liye Bluetooth earbuds connect karein aur Chrome browser use karein.</p>
+          <p>2. Profile Settings mein apna country, state aur profession fill karein taaki AI accurate reply suggest kare.</p>
+          <p>3. Settings (⚙️) mein apna Gemini API Key save karna zaroori hai live AI replies ke liye.</p>
+        `;
+      } else if (type === "delete") {
+        titleEl.textContent = "Delete Account";
+        bodyEl.innerHTML = `
+          <p>Kya aap sach mein apna account, PIN, Profile aur saari saved conversations delete karna chahte hain? Yeh action undo nahi ho sakta.</p>
+          <button class="btn-danger" style="margin-top:8px" onclick="deleteAccountConfirm()">Yes, Delete Everything</button>
+        `;
+      }
+      document.getElementById("modalWrap").classList.add("show");
+    }
+
+    function jumpToHistory() {
+      if (activeView !== "live") switchAppView("live");
+      setTimeout(() => {
+        document.getElementById("historyCard").scrollIntoView({ behavior: "smooth" });
+      }, 100);
+    }
+
+    /* ================= CORE INTERPRETER LOGIC ================= */
     function getWhisperLabels(langName) {
       const map = {
         Arabic:  { say: "يقول", reply: "يمكنك الرد" },
@@ -328,6 +940,8 @@
       document.getElementById("dashBackup").classList.toggle("active", nextView === "backup");
       document.getElementById("viewLive").classList.toggle("active", nextView === "live");
       document.getElementById("viewBackup").classList.toggle("active", nextView === "backup");
+      document.getElementById("navLive").classList.toggle("active", nextView === "live");
+      document.getElementById("navSaved").classList.toggle("active", nextView === "backup");
       if(nextView === "backup"){
         document.getElementById("langBadge").textContent = "BACKUP";
         cbRenderList();
@@ -338,20 +952,24 @@
 
     function syncHubUI() {
       const pulse = document.getElementById("pulse");
+      const pTxt = document.getElementById("pulseText");
       const btn = document.getElementById("mainBtn");
+      const wL = document.getElementById("waveL"), wR = document.getElementById("waveR");
       pulse.classList.remove("on", "busy");
       btn.classList.remove("on", "busy");
+      wL.classList.remove("active"); wR.classList.remove("active");
 
       if (sessionState === "LISTENING") {
-        pulse.classList.add("on"); pulse.textContent = "PAUSE";
+        pulse.classList.add("on"); pTxt.textContent = "PAUSE";
         btn.classList.add("on"); btn.textContent = "Pause Live Interpreter";
+        wL.classList.add("active"); wR.classList.add("active");
       } else if (sessionState === "PROCESSING_SPEAKING") {
-        pulse.classList.add("busy"); pulse.textContent = pauseRequestedDuringSpeech ? "WAIT" : "AI";
+        pulse.classList.add("busy"); pTxt.textContent = pauseRequestedDuringSpeech ? "WAIT" : "AI";
         btn.classList.add("busy"); btn.textContent = pauseRequestedDuringSpeech ? "Finishing Whisper..." : "Pause After Whisper";
       } else if (sessionState === "PAUSED") {
-        pulse.textContent = "START"; btn.textContent = "Resume Live Interpreter";
+        pTxt.textContent = "START"; btn.textContent = "Resume Live Interpreter";
       } else {
-        pulse.textContent = "START"; btn.textContent = "Start Live Interpreter";
+        pTxt.textContent = "START"; btn.textContent = "Start Live Interpreter";
       }
     }
 
@@ -500,7 +1118,7 @@
     async function handleInput(spokenText){
       setErr("");
       const key = localStorage.getItem("gemini_key");
-      const ctx = localStorage.getItem("gemini_ctx") || "Main Mumbai se aaya hoon.";
+      const profileCtx = buildProfileContextString();
       const userSel = document.getElementById("userLang");
       const userLangName = userSel.options[userSel.selectedIndex].dataset.name;
       const otherSel = document.getElementById("otherLang");
@@ -512,8 +1130,10 @@
       document.getElementById("status").textContent = "Gemini processing (mic paused)...";
 
       if(!key){
-        const meaning = userLangName === "Arabic" ? "من أين أنت؟" : userLangName === "English" ? "Where are you from?" : "आप कहाँ से आए हैं?";
-        const reply = lockedLang === "Arabic" ? "Ana min Mumbai" : "I am from Mumbai.";
+        const p = getProfile();
+        const loc = [p.country, p.state].filter(Boolean).join(", ") || "India, Karnataka";
+        const meaning = userLangName === "Arabic" ? "من أين أنت؟" : userLangName === "English" ? "Where are you from?" : "वह पूछ रहे हैं कि आप कहाँ के रहने वाले हैं।";
+        const reply = lockedLang === "Arabic" ? `Ana min ${loc}` : `I am from ${loc}.`;
         renderResult(lockedLang === "AUTO" ? "AUTO" : lockedLang, meaning, reply, userSel.value, `${labels.say}: ${meaning}. ${labels.reply}: ${reply}.`, true);
         return;
       }
@@ -522,12 +1142,12 @@
 Incoming language mode: ${isSpecific ? "LOCKED (" + lockedLang + ")" : "AUTO DETECT"}.
 Spoken text: "${spokenText}"
 User preferred language: ${userLangName}
-User context: "${ctx}"
+User Profile Details (use these to answer personal questions like where are you from, profession, name, education): "${profileCtx}"
 
 Rules:
 1. Identify/use the incoming language accurately (if LOCKED, keep it ${lockedLang}).
 2. "meaning_in_user_lang": short accurate translation in ${userLangName} ONLY.
-3. "suggested_reply": short natural business reply in ${lockedLang === "AUTO" ? "the incoming language" : lockedLang}.
+3. "suggested_reply": short natural reply in ${lockedLang === "AUTO" ? "the incoming language" : lockedLang}, using the User Profile Details when relevant (e.g. "I am from India, Karnataka").
 4. "earbud_whisper": MUST be 100% in ${userLangName} ONLY, exact format: "${labels.say}: <meaning_in_user_lang>. ${labels.reply}: <suggested_reply>."
 
 Return ONLY valid JSON:
@@ -589,30 +1209,11 @@ Return ONLY valid JSON:
 
     function clearHistory(){ localStorage.removeItem("li_history"); loadHistory(); }
 
-    /* Smartwatch Remote Control (Start / Pause / Play / Stop / Toggle) */
-    function remoteStartOrPlay() {
-      if (activeView === "backup") cbStartOrContinue();
-      else startSession();
-    }
-
-    function remotePause() {
-      if (activeView === "backup") cbPause();
-      else stopSession();
-    }
-
-    function remoteStop() {
-      if (activeView === "backup") cbEndAndSave();
-      else stopSession();
-    }
-
-    function remoteToggle() {
-      if (activeView === "backup") {
-        if (cbState === "RECORDING") cbPause();
-        else cbStartOrContinue();
-      } else {
-        toggleSession();
-      }
-    }
+    /* Smartwatch Remote Control */
+    function remoteStartOrPlay() { if (activeView === "backup") cbStartOrContinue(); else startSession(); }
+    function remotePause() { if (activeView === "backup") cbPause(); else stopSession(); }
+    function remoteStop() { if (activeView === "backup") cbEndAndSave(); else stopSession(); }
+    function remoteToggle() { if (activeView === "backup") { if (cbState === "RECORDING") cbPause(); else cbStartOrContinue(); } else toggleSession(); }
 
     function setupWatchRemote(){
       if(syncTimer) { clearInterval(syncTimer); syncTimer = null; }
@@ -630,7 +1231,6 @@ Return ONLY valid JSON:
           if(!r.ok) return;
           const j = await r.json();
           const st = String(j.state || j.cmd || "").toUpperCase();
-
           if (activeView === "backup") {
             if ((st === "ON" || st === "START" || st === "PLAY") && cbState !== "RECORDING") cbStartOrContinue();
             if ((st === "OFF" || st === "PAUSE") && cbState === "RECORDING") cbPause();
@@ -650,7 +1250,7 @@ Return ONLY valid JSON:
       try { await fetch(syncUrl, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ state, view:activeView, updatedAt:Date.now() }) }); } catch(_) {}
     }
 
-    /* Conversation Backup Module */
+    /* ================= CONVERSATION BACKUP MODULE ================= */
     let cbSpeaker = "Me";
     const CB_SUBJECTS = {
       "Class Teaching": ["Biology", "English", "Hindi", "Physics", "Chemistry", "Math", "History"],
@@ -667,9 +1267,7 @@ Return ONLY valid JSON:
 
     function cbSetSpeaker(name) {
       cbSpeaker = name;
-      document.querySelectorAll(".cb-spk-btn").forEach(b => {
-        b.classList.toggle("active", b.dataset.spk === name);
-      });
+      document.querySelectorAll(".cb-spk-btn").forEach(b => b.classList.toggle("active", b.dataset.spk === name));
     }
 
     function cbBuildPrompt() {
@@ -680,7 +1278,6 @@ Return ONLY valid JSON:
       const srcName = srcSel.options[srcSel.selectedIndex].dataset.name;
       const easyName = easySel.options[easySel.selectedIndex].dataset.name;
       const currentDraft = document.getElementById("cbSource").value.trim();
-
       return [
         `You are helping me inside my app **Live Interpreter** (Conversation Backup mode).`,
         ``,
@@ -713,45 +1310,26 @@ Return ONLY valid JSON:
     function cbCopyAgain() {
       if (!lastGeneratedPrompt) return;
       fallbackCopy(lastGeneratedPrompt);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(lastGeneratedPrompt).catch(() => {});
-      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lastGeneratedPrompt).catch(() => {});
       cbSetErr("Dobara copy ho gaya! Ab Gemini/ChatGPT mein Paste & Enter dabayein.");
     }
 
     function cbAskAI(target) {
       const prompt = cbBuildPrompt();
       lastGeneratedPrompt = prompt;
-
-      const prev = document.getElementById("cbPromptPreview");
-      const ta = document.getElementById("cbPromptText");
-      if (prev && ta) {
-        ta.value = prompt;
-        prev.style.display = "block";
-      }
-
+      const prev = document.getElementById("cbPromptPreview"), ta = document.getElementById("cbPromptText");
+      if (prev && ta) { ta.value = prompt; prev.style.display = "block"; }
       fallbackCopy(prompt);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(prompt).catch(() => {});
-      }
-
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(prompt).catch(() => {});
       cbSetErr(`Message copied! ${target === "gemini" ? "Gemini" : "ChatGPT"} open ho raha hai — wahan Paste & Enter dabayein.`);
-
-      const url = target === "gemini" ? "https://gemini.google.com/app" : "https://chatgpt.com/";
-      window.open(url, "_blank");
+      window.open(target === "gemini" ? "https://gemini.google.com/app" : "https://chatgpt.com/", "_blank");
     }
 
     function fallbackCopy(text) {
       const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.top = "0";
-      ta.style.left = "-9999px";
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      ta.setSelectionRange(0, text.length);
+      ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.top = "0"; ta.style.left = "-9999px";
+      document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
       try { document.execCommand("copy"); } catch (_) {}
       document.body.removeChild(ta);
     }
@@ -845,10 +1423,7 @@ Return ONLY valid JSON:
         }catch(_){}
       }
       if(!cbSession) return;
-      cbSession.turns.push({
-        t:new Date().toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }),
-        spk: cbSpeaker, o:origText, e:easyText, deep:deepText
-      });
+      cbSession.turns.push({ t:new Date().toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }), spk:cbSpeaker, o:origText, e:easyText, deep:deepText });
       cbPersist(cbSession); cbRenderTurns(); cbRenderList();
     }
 
@@ -921,19 +1496,20 @@ Return ONLY valid JSON:
     function cbListenSummary(){ if(!cbSession || !cbSession.summary){ cbSetErr("Pehle Save Summary karein."); return; } cbSpeakText(cbSession.summary, cbSession.easyLang); }
     function cbListenFull(){ if(!cbSession || cbSession.turns.length === 0) return; cbSpeakText(cbSession.turns.map(x => `${x.spk || "Me"}: ${x.e}`).join(". "), cbSession.easyLang); }
     function cbStopTTS(){ if(window.speechSynthesis) window.speechSynthesis.cancel(); }
-    function cbEsc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+    function cbEsc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
     window.addEventListener("DOMContentLoaded", () => {
       document.getElementById("apiKey").value = localStorage.getItem("gemini_key") || "";
-      document.getElementById("userCtx").value = localStorage.getItem("gemini_ctx") || "Main Mumbai se aaya hoon.";
+      document.getElementById("userCtx").value = localStorage.getItem("gemini_ctx") || "";
       document.getElementById("syncUrl").value = localStorage.getItem("watch_sync_url") || "";
       document.getElementById("autoHintLang").value = localStorage.getItem("auto_hint_lang") || "en-US";
       document.getElementById("otherLang").value = localStorage.getItem("incoming_lang") || "auto";
       const savedUserLang = localStorage.getItem("user_lang");
       if (savedUserLang) document.getElementById("userLang").value = savedUserLang;
       if (location.protocol === "file:" || location.protocol === "content:") document.getElementById("envWarn").classList.add("show");
-      if (!localStorage.getItem("gemini_key")) setErr("Tip: Live AI ke liye Settings mein API Key save karein.");
+      if (!localStorage.getItem("gemini_key")) setErr("Tip: Live AI ke liye Settings (⚙️) mein API Key save karein.");
       updateModeUI(); syncHubUI(); loadHistory(); cbUpdateSubjects(); cbRenderList(); cbUpdateUI(); setupWatchRemote();
+      initAuthGate();
     });
 
     window.LiveInterpreterRemote = {
